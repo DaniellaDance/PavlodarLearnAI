@@ -22,18 +22,45 @@
     result.textContent = "";
   }
   language.addEventListener("change", setLanguage);
+  function showResponse(data) {
+    result.textContent = data.message + (data.hint ? "\n\n" + data.hint : "") + (data.check_question ? "\n\n" + data.check_question : "");
+    result.className = "result " + data.status;
+  }
+  function showConnectionError() {
+    result.textContent = language.value === "kk" ? "Жергілікті бағдарламаға қосылу мүмкін болмады. start_windows.bat файлын қайта іске қосыңыз." : "Не удалось связаться с локальной программой. Запустите start_windows.bat ещё раз.";
+    result.className = "result error";
+  }
+  function sendRequest(payload) {
+    var body = JSON.stringify(payload);
+    if (window.fetch) {
+      window.fetch("/api/tutor", {method:"POST", headers:{"Content-Type":"application/json"}, body:body})
+        .then(function (response) {
+          return response.json().then(function (data) {
+            if (!response.ok) { throw new Error("Request failed"); }
+            return data;
+          });
+        })
+        .then(showResponse)
+        .catch(showConnectionError);
+      return;
+    }
+    // Fallback for older Windows 7 browsers without Fetch API.
+    var xhr = new XMLHttpRequest();
+    xhr.open("POST", "/api/tutor", true);
+    xhr.setRequestHeader("Content-Type", "application/json");
+    xhr.onreadystatechange = function () {
+      if (xhr.readyState !== 4) { return; }
+      if (xhr.status >= 200 && xhr.status < 300) {
+        try { showResponse(JSON.parse(xhr.responseText)); }
+        catch (error) { showConnectionError(); }
+      } else { showConnectionError(); }
+    };
+    xhr.onerror = showConnectionError;
+    xhr.send(body);
+  }
   document.getElementById("check").addEventListener("click", function () {
     result.textContent = language.value === "kk" ? "Тексерілуде…" : "Проверяю…";
-    fetch("/api/tutor", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({language:language.value, task:task.value, answer:answer.value})})
-      .then(function (r) { return r.json(); })
-      .then(function (data) {
-        result.textContent = data.message + (data.hint ? "\n\n" + data.hint : "") + (data.check_question ? "\n\n" + data.check_question : "");
-        result.className = "result " + data.status;
-      })
-      .catch(function () {
-        result.textContent = language.value === "kk" ? "Жергілікті бағдарламаға қосылу мүмкін болмады. start_windows.bat файлын қайта іске қосыңыз." : "Не удалось связаться с локальной программой. Запустите start_windows.bat ещё раз.";
-        result.className = "result error";
-      });
+    sendRequest({language:language.value, task:task.value, answer:answer.value});
   });
   setLanguage();
 }());
