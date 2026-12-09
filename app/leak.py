@@ -67,6 +67,10 @@ def leaks_answer(output_text: str, correct_answer: str, task: str = "") -> bool:
     if correct_values:
         task_values = _numbers_in(task)
         output_values = _numbers_in(output_text)
+        if len(correct_values) > 1 and all(
+            any(value == target for value in output_values) for target in correct_values
+        ):
+            return True
         for target in correct_values:
             task_exact = sum(value == target for value in task_values)
             output_exact = sum(value == target for value in output_values)
