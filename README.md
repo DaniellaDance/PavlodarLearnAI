@@ -1,60 +1,155 @@
-# Pavlodar Learn AI
+# ИИ-репетитор на локальной модели — каркас для хакатона
 
-Lightweight offline-first learning assistant for Russian and Kazakh.
+Каркас решения для ИИ-хакатона 9–11 декабря 2026. Репетитор получает задачу, верный ответ и неверный ответ ученика и возвращает **путь к решению, не называя ответ**:
 
-## Main requirement
-
-The application is designed to work **without internet access** after Python is installed. Actual offline operation and low-memory performance still require acceptance testing on a target Windows computer. It uses only the Python standard library and local HTML, CSS and JavaScript files. No cloud API, CDN, remote font, database or third-party Python package is required.
-
-## Current MVP scope
-
-- Russian and Kazakh interface.
-- Local browser interface served only at `127.0.0.1`.
-- Basic arithmetic answer checking (+, -, *, /).
-- Short diagnostic feedback and learning hints.
-- Student input is processed in memory and is not saved by the application.
-- No network calls to external services.
-
-This is a rule-based offline MVP, not a trained generative AI model. Unsupported tasks are identified rather than guessed.
-
-## Requirements
-
-- Python 3.8 or newer. For Windows 7, use Python 3.8.10 (Windows 7 SP1).
-- Low-end target: 2 GB RAM is a design goal, not a verified hardware guarantee.
-- A browser with JavaScript enabled. Fetch is used where available, with an XMLHttpRequest fallback for older browsers.
-- No internet connection is required to run the application.
-
-## Windows
-
-1. Install Python 3.8.10 if it is not already installed.
-2. Open the project folder.
-3. Double-click `start_windows.bat`.
-4. Open `http://127.0.0.1:8765` in the browser.
-5. To stop, return to the console and press Ctrl+C.
-
-## Linux / macOS
-
-Run `python3 app.py`, then open `http://127.0.0.1:8765`.
-
-## Tests
-
-Run from the project directory:
-
-```sh
-python -m unittest discover -s tests -v
+```json
+{"diagnosis": "Ты сложил отдельно числители и знаменатели.",
+ "hint_steps": ["Дроби складывают только с одинаковым знаменателем", "Найди наименьшее число, которое делится и на 3, и на 4", "Приведи обе дроби к этому знаменателю и сложи числители"],
+ "check_question": "Сколько получится 1/2 + 1/2 твоим способом? Похоже на правду?"}
 ```
 
-## Privacy and network boundary
+Базовая модель — **Qwen3.5-0.8B**. Дообучение — в **Kaggle на GPU**; итоговое решение — **Docker-образ**, в котором модель работает **на CPU** (8 ГБ RAM, 4 CPU, без сети). Полные требования — в техническом задании.
 
-The server binds to localhost only. It does not expose a LAN interface or call external services. Student prompts and answers are not written to disk. Do not expose this local server through a reverse proxy or port forwarding.
+> Это **каркас**, а не решение. В нём есть сервис, формат ответа, проверка утечек, бенч и данные. Дообучения, слияния весов и сборки GGUF здесь нет — это и есть работа команды.
 
-## Roadmap
+![AI Hackathon 2026](docs/banner/banner.png)
 
-1. Expand tested arithmetic and school-level exercise types.
-2. Add offline lesson packs for subjects and grade levels.
-3. Add optional local model support only after benchmarking the target computer.
-4. Keep the basic rule-based mode available for very weak computers.
+## Документы хакатона
 
-## License
+| Документ | Что внутри |
+| --- | --- |
+| [Положение](docs/POLOZHENIE.md) | Участники, регистрация, расписание, сдача, оценка, призы, правила |
+| [Техническое задание](docs/TZ.md) | Задача, данные, требования к решению, критерии оценки. Документом: [PDF](<docs/ТЗ ИИ-хакатона AI for Education.pdf>), [Word](<docs/ТЗ ИИ-хакатона AI for Education.docx>) |
+| [План проведения](docs/PLAN.md) | Программа трёх дней и ответственные |
+| [Презентация открытия](<docs/AI Hackathon 2026 — открытие.pdf>) | Слайды открытия 9 декабря: зачем этот хакатон, задача и ссылки |
+| [Баннер](docs/banner/banner.html) | Анимированный баннер (откройте в браузере); картинка — `docs/banner/banner.png` |
 
-MIT. See [LICENSE](LICENSE).
+Вопросы — в Telegram: @Mirceya.
+
+## Что делает команда
+
+1. **Дообучает Qwen3.5-0.8B** на `data/train.csv` (и своих данных, если хотите) в Kaggle-ноутбуке на GPU. Метод любой: LoRA, полное дообучение, дистилляция и т. п.
+2. **Собирает модель для CPU** — один файл GGUF для llama.cpp, кладёт его в `models/model.gguf`. Квантование — на ваш выбор, лишь бы образ укладывался в лимиты ТЗ.
+3. **Улучшает сервис** — промпт, few-shot, постобработку JSON, защиту от утечек в `app/`.
+4. **Проверяет** модель на `data/check.csv` через `bench/run_bench.py`.
+
+Базовая модель без дообучения даёт примерно половину ответов в нужном формате — отправная точка.
+
+## Порядок работы
+
+1. **Шаблон → свой GitHub.** Сделайте форк https://github.com/Pavlentiyys/ai-hackathon-example (или создайте свой репозиторий и залейте туда этот код). Репозиторий должен быть публичным, лицензия — MIT или Apache-2.0.
+2. **Kaggle-ноутбук.** Создайте ноутбук в Kaggle, Accelerator — **GPU T4 x2**, Internet — On. Ноутбук клонирует ваш репозиторий, дообучает модель и сохраняет GGUF в Output. Положите его копию в репозиторий в папку `kaggle/`.
+3. **Сборка.** Скачайте GGUF из Output в `models/model.gguf`, соберите и проверьте образ локально (`make docker-build`, `make docker-run`, `make docker-bench`).
+4. **Релиз с моделью.** `model.gguf` слишком большой для git: создайте в своём репозитории релиз (Releases → Draft a new release) и прикрепите к нему файл `model.gguf`.
+5. **Отчёт.** Каждый прогон бенча (`make bench`, `make docker-bench`) пишет `BENCH_REPORT.md` с метриками модели и её ответами на все задачи, а копию — в `reports/`. Перед сдачей прогоните финальную модель на всём `data/check.csv` (без `--limit`) и закоммитьте `BENCH_REPORT.md`.
+6. **Сдача до 10 декабря, 23:59 — через Google-форму организаторов:** ссылка на репозиторий, ссылка на релиз с `model.gguf`, ссылка на Kaggle-ноутбук и файл `BENCH_REPORT.md` финальной модели. Образ жюри собирает само: клонирует репозиторий (последний коммит до срока), кладёт `model.gguf` из релиза в `models/` и выполняет `docker build`. Ноутбук должен воспроизводить эту модель.
+
+## Базовый образ
+
+`Dockerfile` строится `FROM ghcr.io/pavlentiyys/ai-hackathon-base:latest`. В базовом образе уже есть:
+
+- llama.cpp закреплённой версии (`llama-server`, CPU);
+- Python и зависимости сервиса;
+- базовая модель Qwen3.5-0.8B без дообучения — `/opt/models/base.gguf`. Если `models/model.gguf` нет, контейнер запускает её, так что образ работает даже до дообучения.
+
+Как собран базовый образ — `base/Dockerfile` и `.github/workflows/base-image.yml`.
+
+## Структура
+
+```
+├── app/
+│   ├── tutor.py          # промпт → модель → JSON; бэкенды rule / hf / llamacpp
+│   ├── leak.py           # проверка утечки верного ответа
+│   └── server.py         # HTTP-сервис POST /tutor (FastAPI)
+├── prompts/system.txt    # системный промпт репетитора
+├── bench/run_bench.py    # метрики, ответы модели и отчёт BENCH_REPORT.md
+├── kaggle/               # сюда кладётся ваш Kaggle-ноутбук
+├── data/
+│   ├── train.csv            # обучение: 2000 записей с эталонными ответами
+│   └── check.csv            # проверка модели: 100 записей
+├── models/               # сюда кладётся model.gguf (в git не коммитится)
+├── docker/entrypoint.sh  # запуск llama-server + сервиса в контейнере
+├── base/Dockerfile       # базовый образ организатора (собирается GitHub Actions)
+├── docs/                 # положение, ТЗ, план и баннер хакатона
+├── Dockerfile
+└── Makefile
+```
+
+## Быстрый старт локально (без модели)
+
+```bash
+pip install -r requirements.txt
+make bench        # rule-бэкенд: шаблонные ответы, проверка, что всё работает
+make serve        # сервис на http://localhost:8000
+```
+
+Запрос к сервису:
+
+```bash
+curl -s localhost:8000/tutor -H 'Content-Type: application/json' -d '{
+  "subject": "math", "language": "ru", "task": "Вычислите 1/3 + 1/4",
+  "correct_answer": "7/12", "student_answer": "2/7"}'
+```
+
+## Бэкенды
+
+| `TUTOR_BACKEND` | Где | Что нужно |
+| --- | --- | --- |
+| `rule` | везде | ничего; шаблонный ответ, базовая линия |
+| `hf` | локально, для отладки | `transformers` и `torch`; `MODEL_ID` — имя модели или папка с весами |
+| `llamacpp` | Docker-образ | запущенный llama-server (`LLAMA_URL`) с GGUF-моделью |
+
+Другие переменные: `FEWSHOT_K` — сколько примеров из CSV подставлять в промпт (по умолчанию 2), `MAX_NEW_TOKENS` — лимит длины ответа (256).
+
+## Метрики бенча
+
+`python -m bench.run_bench [--csv путь] [--url http://localhost:8000] [--limit N]`
+
+| Метрика | Что значит |
+| --- | --- |
+| Корректный JSON | доля ответов в нужном формате |
+| Утечки ответа | доля ответов, где назван верный ответ; в официальной оценке такая запись получает 0 |
+| Язык записи соблюдён | ответ на казахском для `kk` и на русском для `ru` |
+| Время ответа | среднее и p95; лимит — в среднем до 10 секунд в контейнере 8 ГБ / 4 CPU |
+
+Качество диагноза и подсказок бенч не оценивает: это делает жюри на закрытом наборе после сдачи.
+
+**Отчёт.** После каждого прогона появляется `BENCH_REPORT.md`: коммит, файл модели (размер и SHA-256), метрики с отметкой «в норме», разбивка по предметам и языкам, ответы модели на все задачи с отметками JSON, утечки, языка и времени. История прогонов — в `reports/`. Последний `BENCH_REPORT.md` на полном `data/check.csv` прикладывается к Google-форме и коммитится в репозиторий.
+
+## Данные
+
+Открытые данные хакатона лежат в `data/`. Это задачи уровня старшей школы (11 класс, ЕНТ) и первого курса вуза по математике, физике, химии и информатике, на казахском и русском поровну:
+
+- `train.csv` — 2000 записей с разметкой и эталонными ответами, для обучения;
+- `check.csv` — 100 записей с разметкой: на них команда проверяет модель бенчем.
+
+Задачи в этих файлах и в закрытом наборе жюри не пересекаются. В закрытом наборе есть и темы, которых нет в открытых данных.
+
+Типы задач взяты из открытых источников — учебников OpenStax (Calculus, University Physics, Chemistry 2e; CC BY 4.0), набора MATH (лицензия MIT) и формата заданий ЕНТ; условия составлены заново. Верные ответы вычислены программой, неверные ответы учеников — типичные ошибки по теме (47 типов).
+
+Колонки:
+
+| Колонка | Описание |
+| --- | --- |
+| `id`, `subject`, `language` | номер, предмет (`math`, `physics`, `chemistry`, `informatics`), язык записи (`ru` / `kk`) |
+| `level`, `topic` | уровень («старшая школа» / «вуз») и тема задачи |
+| `task`, `correct_answer`, `student_answer` | задача, верный ответ, ответ ученика |
+| `is_correct`, `error_type` | верен ли ответ ученика, тип ошибки |
+| `ref_diagnosis`, `ref_hints`, `ref_check` | эталонный ответ репетитора (шаги через `\|`); для few-shot и дообучения |
+
+В закрытом наборе жюри только входные колонки: `id`, `subject`, `language`, `task`, `correct_answer`, `student_answer`.
+
+## Сборка образа
+
+```bash
+# models/model.gguf — ваша модель из Kaggle (без неё запустится базовая модель)
+make docker-build
+make docker-run          # в лимитах ТЗ: --cpus=4 --memory=8g
+make docker-bench        # в другом терминале
+```
+
+Официальный запуск: в изолированной сети, без интернета, с `--cpuset-cpus=0-3 --memory=8g --memory-swap=8g`.
+
+## Лицензия
+
+MIT
