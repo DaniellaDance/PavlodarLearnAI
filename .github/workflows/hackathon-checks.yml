@@ -10,7 +10,7 @@ on:
 jobs:
   tutor-checks:
     runs-on: ubuntu-22.04
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -106,3 +106,53 @@ jobs:
 
       - name: Build Docker image
         run: docker build --pull -t pavlodar-learn-ai:ci .
+
+      - name: Run Docker image under hackathon resource limits
+        run: |
+          container_id=$(docker run -d --cpus=4 --memory=8g --memory-swap=8g -p 8000:8000 pavlodar-learn-ai:ci)
+          trap 'docker logs "$container_id" || true; docker rm -f "$container_id" >/dev/null 2>&1 || true' EXIT
+          ready=0
+          for attempt in $(seq 1 90); do
+            if curl -fsS http://127.0.0.1:8000/health >/dev/null; then
+              ready=1
+              break
+            fi
+            sleep 2
+          done
+          if [ "$ready" -ne 1 ]; then
+            echo "Docker service did not become healthy"
+            docker logs "$container_id"
+            exit 1
+          fi
+          python - <<'PY'
+          import json
+          import urllib.request
+
+          base = "http://127.0.0.1:8000"
+
+          def call(path, payload):
+              req = urllib.request.Request(
+                  base + path, data=json.dumps(payload).encode(),
+                  headers={"Content-Type": "application/json"}, method="POST"
+              )
+              with urllib.request.urlopen(req, timeout=90) as response:
+                  return json.loads(response.read())
+
+          with urllib.request.urlopen(
+              base + "/api/tasks?subject=physics&language=ru", timeout=10
+          ) as response:
+              tasks = json.loads(response.read())
+          assert tasks and "correct_answer" not in tasks[0]
+          result = call("/api/tutor", {
+              "task_id": tasks[0]["id"], "subject": "physics",
+              "language": "ru", "student_answer": "0"
+          })
+          assert set(result) == {"diagnosis", "hint_steps", "check_question"}
+          official = call("/tutor", {
+              "id": "docker-smoke", "subject": "math", "language": "ru",
+              "task": "Вычислите 2 + 2.", "correct_answer": "4",
+              "student_answer": "5"
+          })
+          assert set(official) == {"diagnosis", "hint_steps", "check_question"}
+          print("Docker runtime smoke test passed for model-backed UI and official API.")
+          PY
