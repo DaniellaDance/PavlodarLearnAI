@@ -1,12 +1,22 @@
 const { spawn } = require("child_process");
 const http = require("http");
-const { chromium, firefox, webkit } = require("playwright");
+const { chromium, firefox, webkit, devices } = require("playwright");
 
 const browserName = process.argv[2] || "chromium";
 const forceXHR = process.argv[3] === "xhr";
+const deviceName = process.argv[4] || "desktop";
 const engines = { chromium, firefox, webkit };
 const engine = engines[browserName];
 if (!engine) throw new Error("Unsupported browser engine: " + browserName);
+
+const deviceProfiles = {
+  iphone: devices["iPhone 13"],
+  ipad: devices["iPad (gen 7)"],
+  android: devices["Pixel 7"]
+};
+if (deviceName !== "desktop" && !deviceProfiles[deviceName]) {
+  throw new Error("Unsupported device profile: " + deviceName);
+}
 
 function waitForServer(child, attempts) {
   return new Promise((resolve, reject) => {
@@ -32,10 +42,16 @@ function waitForServer(child, attempts) {
 (async () => {
   const server = spawn("python", ["app.py"], { stdio: "ignore" });
   let browser;
+  let context;
   try {
     await waitForServer(server, 30);
     browser = await engine.launch({ headless: true });
-    const page = await browser.newPage({ viewport: { width: 320, height: 720 } });
+    const isMobile = deviceName !== "desktop";
+    const contextOptions = isMobile
+      ? Object.assign({}, deviceProfiles[deviceName], { isMobile: true, hasTouch: true })
+      : { viewport: { width: 320, height: 720 } };
+    context = await browser.newContext(contextOptions);
+    const page = await context.newPage();
     const unexpectedRequests = [];
     page.on("request", request => {
       if (!request.url().startsWith("http://127.0.0.1:8765/")) {
@@ -49,7 +65,8 @@ function waitForServer(child, attempts) {
     if (await page.title() !== "Pavlodar Learn AI") throw new Error("Page title mismatch");
     await page.locator("#task").fill("25 + 17");
     await page.locator("#answer").fill("42");
-    await page.locator("#check").click();
+    if (isMobile) await page.locator("#check").tap();
+    else await page.locator("#check").click();
     await page.locator("#result.correct").waitFor({ timeout: 5000 });
     if (!(await page.locator("#result").innerText()).includes("Верно")) {
       throw new Error("Correct-answer feedback missing");
@@ -60,7 +77,8 @@ function waitForServer(child, attempts) {
     }
     await page.locator("#task").fill("2 + 2");
     await page.locator("#answer").fill("5");
-    await page.locator("#check").click();
+    if (isMobile) await page.locator("#check").tap();
+    else await page.locator("#check").click();
     await page.locator("#result.incorrect").waitFor({ timeout: 5000 });
     if ((await page.locator("#result").innerText()).includes("4")) {
       throw new Error("Incorrect-answer response reveals solution");
@@ -68,10 +86,18 @@ function waitForServer(child, attempts) {
     if (unexpectedRequests.length) {
       throw new Error("Unexpected external requests: " + unexpectedRequests.join(", "));
     }
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
-    if (overflow) throw new Error("Horizontal overflow at 320px viewport");
-    console.log("PASS " + browserName + " transport=" + (forceXHR ? "XHR" : "native"));
+    const metrics = await page.evaluate(() => ({
+      width: window.innerWidth,
+      scrollWidth: document.documentElement.scrollWidth,
+      touch: "ontouchstart" in window
+    }));
+    if (metrics.scrollWidth > metrics.width) {
+      throw new Error("Horizontal overflow at viewport width " + metrics.width);
+    }
+    if (isMobile && !metrics.touch) throw new Error("Touch input is not enabled in mobile profile");
+    console.log("PASS browser=" + browserName + " device=" + deviceName + " transport=" + (forceXHR ? "XHR" : "native") + " viewport=" + metrics.width);
   } finally {
+    if (context) await context.close();
     if (browser) await browser.close();
     server.kill();
   }
