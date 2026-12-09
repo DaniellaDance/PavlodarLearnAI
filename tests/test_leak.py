@@ -23,6 +23,13 @@ class AnswerLeakTests(unittest.TestCase):
     def test_detects_interval_endpoint(self):
         self.assertTrue(leaks_answer("Верхняя граница — 28.", "(−4; 28)", "Решите неравенство."))
 
+    def test_detects_all_components_even_if_they_appear_in_task(self):
+        self.assertTrue(leaks_answer(
+            "Корни уравнения — 4 и 9.",
+            "4; 9",
+            "Решите уравнение с коэффициентами 4 и 9.",
+        ))
+
     def test_detects_rounded_fraction(self):
         self.assertTrue(leaks_answer("Получается примерно 0,583.", "7/12", "Найдите дробь."))
 
