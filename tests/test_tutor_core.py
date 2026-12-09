@@ -43,6 +43,16 @@ class TutorContractTests(unittest.TestCase):
         target = json.loads(reference_json(row))
         self.assertEqual(len(target["hint_steps"]), 4)
 
+    def test_absolute_value_bars_are_not_treated_as_hint_separators(self):
+        row = {
+            "ref_diagnosis": "Проверь свойство модуля.",
+            "ref_hints": "Модуль степени: |zⁿ| = |z|ⁿ | Найди модуль основания | Возведи его в степень",
+            "ref_check": "Как вычислить модуль комплексного числа?",
+        }
+        target = json.loads(reference_json(row))
+        self.assertEqual(len(target["hint_steps"]), 3)
+        self.assertIn("|zⁿ| = |z|ⁿ", target["hint_steps"][0])
+
 
 if __name__ == "__main__":
     unittest.main()
