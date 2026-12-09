@@ -1,39 +1,40 @@
-# Browser compatibility and support boundaries
+# Cross-platform browser compatibility
 
-## Automated coverage
+## Automated desktop matrix
 
-The GitHub Actions browser workflow runs the same UI smoke checks in:
+The GitHub Actions workflow tests these browser engines on hosted desktop operating-system runners:
 
-| Operating system runner | Browser engine |
+| Operating system | Browser engines |
 | --- | --- |
-| Ubuntu 22.04 | Chromium |
-| Ubuntu 22.04 | Firefox |
-| Ubuntu 22.04 | WebKit |
-| Windows Server 2022 | Chromium |
-| Windows Server 2022 | Firefox |
+| Ubuntu 22.04 | Chromium, Firefox, WebKit |
+| Windows Server 2022 | Chromium, Firefox |
+| macOS 14 | Chromium, Firefox, WebKit |
 
-Each engine is tested twice:
-- Native Fetch request path.
-- XMLHttpRequest fallback path, with `window.fetch` deliberately disabled.
+Each combination runs the UI checks through both native Fetch and a forced XMLHttpRequest fallback.
 
-The smoke checks cover page load, arithmetic submission, correct and incorrect feedback, Russian/Kazakh language switching, a 320px viewport, and absence of unexpected external requests.
+## Automated mobile-device profiles
 
-## Windows 7 and older browsers
+The workflow also emulates:
+- Android phone profile (Pixel 7) with Chromium.
+- iPhone profile (iPhone 13) with WebKit.
+- iPad profile (7th generation) with WebKit.
 
-The automated Windows runner is Windows Server 2022, not Windows 7. A passing Windows runner does not certify Windows 7.
+Mobile checks cover portrait viewport layout, touch input, language switching, arithmetic feedback, no horizontal overflow, and no unexpected external requests.
 
-The code avoids modern JavaScript syntax and includes XMLHttpRequest as a fallback for browsers without Fetch. Nevertheless, old browser builds need real-device testing. Chromium-based browser releases for Windows 7 ended years ago; current browser releases should not be assumed to install or run on Windows 7.
+## What these tests prove
 
-IE11 is not part of Playwright's supported browser engines. Its layout and JavaScript behavior are therefore not certified by this workflow.
+A passing job confirms that the tested app build works in the selected browser engine and emulated viewport/device profile on that hosted runner. It does not certify every browser version, every OS release, or physical-device behavior.
 
-## What "all browsers" means here
+The iPhone/iPad profiles use Playwright WebKit emulation on macOS; this is not a real iOS device or a full native Safari certification. The Android profile is Chromium device emulation, not a physical Android phone.
 
-No finite test matrix can cover every browser, release, extension, operating-system patch level, display scale, and hardware configuration. The matrix is a repeatable baseline, not a claim of universal compatibility.
+## Legacy Windows
+
+Windows 7, Windows 8.1, Internet Explorer 11, and old browser releases are not available in this hosted test matrix. The app uses conservative JavaScript and XMLHttpRequest fallback, and its CSS has a non-Flexbox layout fallback, but actual compatibility on those legacy systems still needs testing on corresponding hardware/software.
 
 ## Manual acceptance still required
 
-- Windows 7 SP1 with a supported installed Python 3.8.10 runtime and the actual available browser.
-- Windows 8.1, Windows 10, and Windows 11 if those systems are target environments.
-- IE11 if legacy IE support is required.
-- Offline mode after disconnecting the network.
-- Memory and responsiveness on the weakest target computer.
+- Physical Windows 7 SP1 with Python 3.8.10 and the actual browser available there.
+- Windows 8.1, Windows 10, Windows 11, and supported macOS versions.
+- Physical Android phone and iPhone/iPad using their native browsers.
+- Fully disconnected internet operation on real devices.
+- Memory use and responsiveness on the weakest target computer or phone.
