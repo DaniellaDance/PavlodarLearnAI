@@ -26,5 +26,20 @@ class TutorTests(unittest.TestCase):
     def test_kazakh_language(self):
         self.assertIn("Дұрыс", tutor({"language":"kk","task":"2 + 2","answer":"4"})["message"])
 
+    def test_wrong_answer_does_not_reveal_solution(self):
+        result = tutor({"task":"25 + 17", "answer":"41"})
+        self.assertEqual(result["status"], "incorrect")
+        self.assertNotIn("42", result["hint"])
+
+    def test_correct_answer_has_useful_feedback(self):
+        result = tutor({"task":"25 + 17", "answer":"42"})
+        self.assertEqual(result["status"], "correct")
+        self.assertTrue(result["hint"])
+        self.assertNotIn("42", result["hint"])
+
+    def test_localhost_boundary(self):
+        import app
+        self.assertEqual(app.HOST, "127.0.0.1")
+
 if __name__ == "__main__":
     unittest.main()
