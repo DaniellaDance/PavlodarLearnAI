@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pavlodar Learn AI</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main class="wrap">
+    <header>
+      <div><p class="eyebrow">OFFLINE LEARNING</p><h1>Pavlodar Learn AI</h1><p class="sub" id="subtitle">Учимся самостоятельно — даже без интернета</p></div>
+      <label class="language"><span class="sr-only">Язык</span><select id="language"><option value="ru">Русский</option><option value="kk">Қазақша</option></select></label>
+    </header>
+    <section class="panel">
+      <h2 id="taskTitle">Разберём задание</h2>
+      <label for="task" id="taskLabel">Условие или пример</label>
+      <textarea id="task" rows="3" placeholder="Например: 25 + 17"></textarea>
+      <label for="answer" id="answerLabel">Твой ответ</label>
+      <input id="answer" type="text" placeholder="Введи ответ">
+      <button id="check">Проверить ответ</button>
+      <div id="result" class="result" aria-live="polite"></div>
+    </section>
+    <section class="info">
+      <h2 id="aboutTitle">Работает локально</h2>
+      <p id="aboutText">Программа не отправляет задания в интернет. Первая версия умеет проверять простые арифметические примеры и давать учебные подсказки. Для сложных предметов возможности будут расширяться.</p>
+    </section>
+    <footer>Версия MVP · Без регистрации · Без облачных запросов</footer>
+  </main>
+  <script src="/app.js"></script>
+</body>
+</html>
