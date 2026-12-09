@@ -44,6 +44,13 @@
 5. **Отчёт.** Каждый прогон бенча (`make bench`, `make docker-bench`) пишет `BENCH_REPORT.md` с метриками модели и её ответами на все задачи, а копию — в `reports/`. Перед сдачей прогоните финальную модель на всём `data/check.csv` (без `--limit`) и закоммитьте `BENCH_REPORT.md`.
 6. **Сдача до 10 декабря, 23:59 — через Google-форму организаторов:** ссылка на репозиторий, ссылка на релиз с `model.gguf`, ссылка на Kaggle-ноутбук и файл `BENCH_REPORT.md` финальной модели. Образ жюри собирает само: клонирует репозиторий (последний коммит до срока), кладёт `model.gguf` из релиза в `models/` и выполняет `docker build`. Ноутбук должен воспроизводить эту модель.
 
+
+## Kaggle: fine-tuning and GGUF export
+
+A reproducible notebook is included at [`kaggle/finetune_qwen35_08b.ipynb`](kaggle/finetune_qwen35_08b.ipynb). It uses the required `Qwen/Qwen3.5-0.8B` model, LoRA SFT on `data/train.csv`, a held-out validation split from the training set, a full preliminary benchmark on `data/check.csv`, and conversion to `model.gguf` (Q8_0) using the organizer's pinned llama.cpp tag `b13075`.
+
+**Kaggle settings:** GPU T4 x2, Internet On. The notebook uses one GPU to avoid unnecessary distributed-training complexity; the 0.8B model with FP16 LoRA is small enough for one T4. Run all cells and inspect the generated loss/benchmark report before submitting. The notebook has been committed as code but has **not yet been executed on Kaggle**; therefore no trained weights or benchmark results are claimed.
+
 ## Базовый образ
 
 `Dockerfile` строится `FROM ghcr.io/pavlentiyys/ai-hackathon-base:latest`. В базовом образе уже есть:
