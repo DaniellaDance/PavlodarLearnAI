@@ -45,3 +45,64 @@ jobs:
         run: python -m unittest discover -s tests -v
       - name: Run baseline smoke benchmark
         run: python -m bench.run_bench --csv data/check.csv --limit 5 --examples 1
+
+      - name: Start local API and smoke-test both contracts
+        env:
+          TUTOR_BACKEND: rule
+        run: |
+          python -m uvicorn app.server:app --host 127.0.0.1 --port 8765 > /tmp/pavlodar-api.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8765/health >/dev/null; then
+              break
+            fi
+            sleep 1
+          done
+          python - <<'PY'
+          import json
+          import urllib.request
+
+          base = "http://127.0.0.1:8765"
+
+          def get(path):
+              with urllib.request.urlopen(base + path, timeout=5) as response:
+                  return json.loads(response.read())
+
+          def post(path, payload):
+              request = urllib.request.Request(
+                  base + path,
+                  data=json.dumps(payload).encode(),
+                  headers={"Content-Type": "application/json"},
+                  method="POST",
+              )
+              with urllib.request.urlopen(request, timeout=10) as response:
+                  return json.loads(response.read())
+
+          assert get("/health")["status"] == "ok"
+          tasks = get("/api/tasks?subject=physics&language=ru")
+          assert tasks, "No Russian physics tasks returned"
+          assert "correct_answer" not in tasks[0], "Reference answer leaked to browser"
+          demo = post("/api/tutor", {
+              "task_id": tasks[0]["id"],
+              "subject": "physics",
+              "language": "ru",
+              "student_answer": "0"
+          })
+          assert set(demo) == {"diagnosis", "hint_steps", "check_question"}
+          assert isinstance(demo["hint_steps"], list)
+          official = post("/tutor", {
+              "id": "ci-smoke",
+              "subject": "math",
+              "language": "ru",
+              "task": "Вычислите 2 + 2.",
+              "correct_answer": "4",
+              "student_answer": "5"
+          })
+          assert set(official) == {"diagnosis", "hint_steps", "check_question"}
+          print("HTTP smoke test passed: health, task catalog, UI API, official API.")
+          PY
+          cat /tmp/pavlodar-api.log
+
+      - name: Build Docker image
+        run: docker build --pull -t pavlodar-learn-ai:ci .
