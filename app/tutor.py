@@ -73,7 +73,7 @@ def user_message(row: dict) -> str:
 def reference_json(row: dict) -> str:
     return json.dumps({
         "diagnosis": row["ref_diagnosis"],
-        "hint_steps": [s.strip() for s in row["ref_hints"].split("|") if s.strip()],
+        "hint_steps": [s.strip() for s in row["ref_hints"].split("|") if s.strip()][:4],
         "check_question": row["ref_check"],
     }, ensure_ascii=False)
 
@@ -100,10 +100,16 @@ def parse_answer(raw: str) -> TutorAnswer | None:
     hints = data.get("hint_steps", [])
     if isinstance(hints, str):
         hints = [hints]
-    if not isinstance(data.get("diagnosis"), str) or not isinstance(hints, list):
+    diagnosis = data.get("diagnosis")
+    check_question = data.get("check_question")
+    clean_hints = [str(h).strip() for h in hints if str(h).strip()] if isinstance(hints, list) else []
+    if (
+        not isinstance(diagnosis, str) or not diagnosis.strip()
+        or not isinstance(check_question, str) or not check_question.strip()
+        or not 2 <= len(clean_hints) <= 4
+    ):
         return None
-    return TutorAnswer(data["diagnosis"].strip(), [str(h).strip() for h in hints if str(h).strip()],
-                       str(data.get("check_question", "")).strip())
+    return TutorAnswer(diagnosis.strip(), clean_hints, check_question.strip())
 
 
 def remove_leaks(ans: TutorAnswer, row: dict) -> TutorAnswer:
@@ -214,4 +220,9 @@ class Tutor:
         parsed = parse_answer(raw)
         if parsed is not None:
             parsed = remove_leaks(parsed, row)
+            if (
+                not parsed.diagnosis or not parsed.check_question
+                or not 2 <= len(parsed.hint_steps) <= 4
+            ):
+                parsed = None
         return parsed, raw
