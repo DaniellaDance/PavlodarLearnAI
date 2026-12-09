@@ -4,7 +4,7 @@ Lightweight offline-first learning assistant for Russian and Kazakh.
 
 ## Main requirement
 
-The application is designed to work **without internet access** after Python is installed. It uses only the Python standard library and local HTML, CSS and JavaScript files. No cloud API, CDN, remote font, database or third-party Python package is required.
+The application is designed to work **without internet access** after Python is installed. Actual offline operation and low-memory performance still require acceptance testing on a target Windows computer. It uses only the Python standard library and local HTML, CSS and JavaScript files. No cloud API, CDN, remote font, database or third-party Python package is required.
 
 ## Current MVP scope
 
@@ -19,8 +19,9 @@ This is a rule-based offline MVP, not a trained generative AI model. Unsupported
 
 ## Requirements
 
-- Python 3.8 or newer. For Windows 7, use Python 3.8.10.
-- A browser.
+- Python 3.8 or newer. For Windows 7, use Python 3.8.10 (Windows 7 SP1).
+- Low-end target: 2 GB RAM is a design goal, not a verified hardware guarantee.
+- A browser with JavaScript enabled. Fetch is used where available, with an XMLHttpRequest fallback for older browsers.
 - No internet connection is required to run the application.
 
 ## Windows
