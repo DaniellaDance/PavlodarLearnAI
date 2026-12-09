@@ -35,17 +35,17 @@ TEXT = {
 }
 
 def parse_arithmetic(text):
-    """Safely evaluate a single arithmetic expression without eval()."""
-    s = text.strip().replace(",", ".").replace("×", "*").replace("÷", "/").replace("−", "-")
-    match = re.search(r"(?<![\w.])(-?\d+(?:\.\d+)?)\s*([+*/-])\s*(-?\d+(?:\.\d+)?)(?![\w.])", s)
+    """Safely evaluate one arithmetic operation without eval()."""
+    source = text.strip().replace(",", ".").replace("×", "*").replace("÷", "/").replace("−", "-")
+    match = re.search(r"(?<![\w.])(-?\d+(?:\.\d+)?)\s*([+*/-])\s*(-?\d+(?:\.\d+)?)(?![\w.])", source)
     if not match:
         return None
-    a, op, b = match.groups()
-    a, b = float(a), float(b)
-    if op == "+": result = a + b
-    elif op == "-": result = a - b
-    elif op == "*": result = a * b
-    elif op == "/" and b != 0: result = a / b
+    left, operator, right = match.groups()
+    left, right = float(left), float(right)
+    if operator == "+": result = left + right
+    elif operator == "-": result = left - right
+    elif operator == "*": result = left * right
+    elif operator == "/" and right != 0: result = left / right
     else: return None
     return int(result) if result.is_integer() else result
 
@@ -53,20 +53,20 @@ def normalize_answer(value):
     return str(value).strip().replace(",", ".").replace(" ", "")
 
 def tutor(payload):
-    lang = "kk" if payload.get("language") == "kk" else "ru"
-    t = TEXT[lang]
+    language = "kk" if payload.get("language") == "kk" else "ru"
+    text = TEXT[language]
     task = str(payload.get("task", ""))[:2000].strip()
     answer = str(payload.get("answer", ""))[:200].strip()
     if not task:
-        return {"status": "empty", "message": t["empty"], "hint": "", "check_question": ""}
+        return {"status":"empty", "message":text["empty"], "hint":"", "check_question":""}
     if not answer:
-        return {"status": "need_answer", "message": t["need_answer"], "hint": t["hint"], "check_question": t["check"]}
+        return {"status":"need_answer", "message":text["need_answer"], "hint":text["hint"], "check_question":text["check"]}
     expected = parse_arithmetic(task)
     if expected is None:
-        return {"status": "unsupported", "message": t["unknown"], "hint": t["step"], "check_question": t["check"]}
+        return {"status":"unsupported", "message":text["unknown"], "hint":text["step"], "check_question":text["check"]}
     if normalize_answer(answer) == normalize_answer(expected):
-        return {"status": "correct", "message": t["correct"], "hint": t["check"], "check_question": ""}
-    return {"status": "incorrect", "message": t["incorrect"], "hint": t["hint"], "check_question": t["check"]}
+        return {"status":"correct", "message":text["correct"], "hint":text["check"], "check_question":""}
+    return {"status":"incorrect", "message":text["incorrect"], "hint":text["hint"], "check_question":text["check"]}
 
 class Handler(BaseHTTPRequestHandler):
     def send_bytes(self, code, data, content_type):
@@ -85,8 +85,15 @@ class Handler(BaseHTTPRequestHandler):
         if WEB.resolve() not in target.parents or not target.is_file():
             self.send_bytes(404, b"Not found", "text/plain; charset=utf-8")
             return
-        mime = "text/html; charset=utf-8" if target.suffix == ".html" else "text/css; charset=utf-8" if target.suffix == ".css" else "application/javascript; charset=utf-8"
-        self.send_bytes(200, target.read_bytes(), mime)
+        mime_types = {
+            ".html":"text/html; charset=utf-8",
+            ".css":"text/css; charset=utf-8",
+            ".js":"application/javascript; charset=utf-8",
+            ".webmanifest":"application/manifest+json; charset=utf-8",
+            ".json":"application/json; charset=utf-8",
+            ".svg":"image/svg+xml"
+        }
+        self.send_bytes(200, target.read_bytes(), mime_types.get(target.suffix, "application/octet-stream"))
 
     def do_POST(self):
         if urlparse(self.path).path != "/api/tutor":
@@ -105,7 +112,6 @@ class Handler(BaseHTTPRequestHandler):
             self.send_bytes(400, data, "application/json; charset=utf-8")
 
     def log_message(self, fmt, *args):
-        # Keep the local console quiet; no student content is logged.
         return
 
 if __name__ == "__main__":
