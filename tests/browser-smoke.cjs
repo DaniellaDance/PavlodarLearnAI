@@ -44,7 +44,7 @@ function waitForServer(child, attempts) {
 (async () => {
   const server = spawn("python", [
     "-m", "uvicorn", "app.server:app", "--host", "127.0.0.1", "--port", "8765"
-  ], { stdio: "ignore" });
+  ], { stdio: ["ignore", "ignore", "inherit"], env: Object.assign({}, process.env, { TUTOR_BACKEND: "rule" }) });
   let browser;
   let context;
   try {
