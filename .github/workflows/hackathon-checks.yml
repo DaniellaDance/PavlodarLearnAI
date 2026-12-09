@@ -41,7 +41,40 @@ jobs:
               ast.parse(source, filename=f"{path}:cell-{index}")
           print("Notebook JSON and Python cells are valid.")
           PY
-      - name: Run existing tests
+
+      - name: Verify Docker runtime with network disabled
+        run: |
+          offline_id=$(docker run -d --network none --cpus=4 --memory=8g --memory-swap=8g pavlodar-learn-ai:ci)
+          trap 'docker logs "$offline_id" || true; docker rm -f "$offline_id" >/dev/null 2>&1 || true' EXIT
+          ready=0
+          for attempt in $(seq 1 90); do
+            if docker exec "$offline_id" python3 -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)" >/dev/null 2>&1; then
+              ready=1
+              break
+            fi
+            sleep 2
+          done
+          if [ "$ready" -ne 1 ]; then
+            echo "Offline Docker service did not become healthy"
+            docker logs "$offline_id"
+            exit 1
+          fi
+          docker exec "$offline_id" python3 - <<'PY'
+          import json
+          import urllib.request
+
+          def get(path):
+              with urllib.request.urlopen("http://127.0.0.1:8000" + path, timeout=10) as response:
+                  return json.loads(response.read())
+
+          assert get("/health")["status"] == "ok"
+          tasks = get("/api/tasks?subject=physics&language=ru")
+          assert tasks and "correct_answer" not in tasks[0]
+          with urllib.request.urlopen("http://127.0.0.1:8081/health", timeout=5) as response:
+              assert response.status == 200
+          print("Offline runtime passed: API and local llama-server work with --network none.")
+          PY
+      - name: Run unit and dataset contract tests
         run: python -m unittest discover -s tests -v
       - name: Run baseline smoke benchmark
         run: python -m bench.run_bench --csv data/check.csv --limit 5 --examples 1
