@@ -18,11 +18,13 @@ if (deviceName !== "desktop" && !deviceProfiles[deviceName]) {
   throw new Error("Unsupported device profile: " + deviceName);
 }
 
+const BASE = "http://127.0.0.1:8765";
+
 function waitForServer(child, attempts) {
   return new Promise((resolve, reject) => {
     let remaining = attempts;
     const check = () => {
-      const req = http.get("http://127.0.0.1:8765/", (res) => {
+      const req = http.get(BASE + "/health", (res) => {
         res.resume();
         if (res.statusCode === 200) resolve();
         else retry();
@@ -30,21 +32,23 @@ function waitForServer(child, attempts) {
       req.on("error", retry);
     };
     const retry = () => {
-      if (child.exitCode !== null) return reject(new Error("Python server exited early"));
+      if (child.exitCode !== null) return reject(new Error("Python API server exited early"));
       remaining -= 1;
-      if (remaining <= 0) return reject(new Error("Local app did not start"));
-      setTimeout(check, 400);
+      if (remaining <= 0) return reject(new Error("Local API did not start"));
+      setTimeout(check, 500);
     };
     check();
   });
 }
 
 (async () => {
-  const server = spawn("python", ["app.py"], { stdio: "ignore" });
+  const server = spawn("python", [
+    "-m", "uvicorn", "app.server:app", "--host", "127.0.0.1", "--port", "8765"
+  ], { stdio: "ignore" });
   let browser;
   let context;
   try {
-    await waitForServer(server, 30);
+    await waitForServer(server, 40);
     browser = await engine.launch({ headless: true });
     const isMobile = deviceName !== "desktop";
     const contextOptions = isMobile
@@ -54,35 +58,49 @@ function waitForServer(child, attempts) {
     const page = await context.newPage();
     const unexpectedRequests = [];
     page.on("request", request => {
-      if (!request.url().startsWith("http://127.0.0.1:8765/")) {
-        unexpectedRequests.push(request.url());
-      }
+      if (!request.url().startsWith(BASE + "/")) unexpectedRequests.push(request.url());
     });
     if (forceXHR) {
       await page.addInitScript(() => { window.fetch = undefined; });
     }
-    await page.goto("http://127.0.0.1:8765/", { waitUntil: "load" });
+
+    await page.goto(BASE + "/", { waitUntil: "load" });
     if (await page.title() !== "Pavlodar Learn AI") throw new Error("Page title mismatch");
-    await page.locator("#task").fill("25 + 17");
-    await page.locator("#answer").fill("42");
+
+    const taskPicker = page.locator("#taskPicker");
+    await page.waitForFunction(() => {
+      const picker = document.querySelector("#taskPicker");
+      return picker && picker.options.length > 1;
+    }, { timeout: 10000 });
+    const taskId = await taskPicker.locator("option").nth(1).getAttribute("value");
+    if (!taskId) throw new Error("No selectable task was loaded");
+    await taskPicker.selectOption(taskId);
+    if (!(await page.locator("#task").inputValue())) throw new Error("Selected task text is empty");
+
+    // The task statement is intentionally read-only; only the student's answer is editable.
+    await page.locator("#answer").fill("definitely-not-the-reference-answer");
     if (isMobile) await page.locator("#check").tap();
     else await page.locator("#check").click();
-    await page.locator("#result.correct").waitFor({ timeout: 5000 });
-    if (!(await page.locator("#result").innerText()).includes("Верно")) {
-      throw new Error("Correct-answer feedback missing");
+    await page.locator("#result.response").waitFor({ timeout: 15000 });
+    if (!(await page.locator("#result").innerText()).trim()) {
+      throw new Error("Tutor response is empty");
     }
+
+    const publicTasks = await page.evaluate(async () => {
+      const response = await fetch("/api/tasks?subject=physics&language=ru");
+      return response.json();
+    });
+    if (!publicTasks.length || Object.prototype.hasOwnProperty.call(publicTasks[0], "correct_answer")) {
+      throw new Error("Public task catalog is empty or exposes the reference answer");
+    }
+
     await page.locator("#language").selectOption("kk");
-    if (!(await page.locator("#subtitle").innerText()).includes("Интернетсіз")) {
-      throw new Error("Kazakh language switch failed");
-    }
-    await page.locator("#task").fill("2 + 2");
-    await page.locator("#answer").fill("5");
-    if (isMobile) await page.locator("#check").tap();
-    else await page.locator("#check").click();
-    await page.locator("#result.incorrect").waitFor({ timeout: 5000 });
-    if ((await page.locator("#result").innerText()).includes("4")) {
-      throw new Error("Incorrect-answer response reveals solution");
-    }
+    await page.waitForFunction(() => document.querySelector("#subtitle").innerText.includes("Интернетсіз"));
+    await page.waitForFunction(() => {
+      const picker = document.querySelector("#taskPicker");
+      return picker && picker.options.length > 1;
+    }, { timeout: 10000 });
+
     if (unexpectedRequests.length) {
       throw new Error("Unexpected external requests: " + unexpectedRequests.join(", "));
     }
@@ -95,7 +113,8 @@ function waitForServer(child, attempts) {
       throw new Error("Horizontal overflow at viewport width " + metrics.width);
     }
     if (isMobile && !metrics.touch) throw new Error("Touch input is not enabled in mobile profile");
-    console.log("PASS browser=" + browserName + " device=" + deviceName + " transport=" + (forceXHR ? "XHR" : "native") + " viewport=" + metrics.width);
+    console.log("PASS browser=" + browserName + " device=" + deviceName +
+      " transport=" + (forceXHR ? "XHR" : "native") + " viewport=" + metrics.width);
   } finally {
     if (context) await context.close();
     if (browser) await browser.close();
