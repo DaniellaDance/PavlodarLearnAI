@@ -3,7 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#245c9b">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Learn AI">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <title>Pavlodar Learn AI</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/icons/app-icon.svg">
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
@@ -23,10 +29,11 @@
     </section>
     <section class="info">
       <h2 id="aboutTitle">Работает локально</h2>
-      <p id="aboutText">Программа не отправляет задания в интернет. Первая версия умеет проверять простые арифметические примеры и давать учебные подсказки. Для сложных предметов возможности будут расширяться.</p>
+      <p id="aboutText">Основная логика выполняется прямо на устройстве. После загрузки приложения интернет не нужен.</p>
     </section>
     <footer>Версия MVP · Без регистрации · Без облачных запросов</footer>
   </main>
+  <script src="/tutor-core.js"></script>
   <script src="/app.js"></script>
 </body>
 </html>
