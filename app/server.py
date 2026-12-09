@@ -1,7 +1,6 @@
 """HTTP API and local web UI for Pavlodar Learn AI."""
 
 import csv
-import os
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException

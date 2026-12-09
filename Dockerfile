@@ -8,7 +8,8 @@ WORKDIR /srv/tutor
 COPY requirements.txt .
 RUN pip3 install --no-cache-dir --break-system-packages -r requirements.txt
 
-COPY app/ app/\nCOPY web/ web/
+COPY app/ app/
+COPY web/ web/
 COPY prompts/ prompts/
 COPY data/train.csv data/train.csv
 COPY models/ models/
