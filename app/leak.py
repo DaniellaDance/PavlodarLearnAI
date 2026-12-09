@@ -49,24 +49,46 @@ def is_same_answer(a: str, b: str) -> bool:
 
 
 def leaks_answer(output_text: str, correct_answer: str, task: str = "") -> bool:
-    """True, если верный ответ присутствует в ответе репетитора.
+    """True, если ответ репетитора раскрывает числовой или текстовый эталон.
 
-    Числа, которые уже есть в условии задачи, не считаются утечкой.
+    Число, уже присутствующее в условии, допускается один раз как исходное данное.
+    Повторное появление этого числа в ответе считается утечкой. Для составных
+    числовых ответов (корни, интервалы, координаты) проверяется каждый компонент.
     """
+    answer = normalize(correct_answer)
     correct_num = _as_number(correct_answer)
-    if correct_num is not None:
-        task_nums = set(_numbers_in(task))
-        if correct_num in task_nums:
-            return False
-        for value in _numbers_in(output_text):
-            if value == correct_num:
+
+    # A plain numeric answer, or a numeric tuple/interval/multi-root answer.
+    numeric_collection = re.fullmatch(r"[\s()\[\]{}+\-−0-9.,;/]+", correct_answer) is not None
+    correct_values = [correct_num] if correct_num is not None else (
+        _numbers_in(correct_answer) if numeric_collection else []
+    )
+
+    if correct_values:
+        task_values = _numbers_in(task)
+        output_values = _numbers_in(output_text)
+        for target in correct_values:
+            task_exact = sum(value == target for value in task_values)
+            output_exact = sum(value == target for value in output_values)
+            if output_exact > task_exact:
                 return True
-            # десятичное приближение дроби: 7/12 ≈ 0,583
-            if correct_num.denominator != 1 and value.denominator != 1 and correct_num != 0 \
-                    and abs(value - correct_num) / abs(correct_num) < Fraction(1, 200):
-                return True
+
+            # Also catch a rounded decimal representation of a fractional answer.
+            if target.denominator != 1 and target != 0:
+                task_approx = sum(
+                    value.denominator != 1
+                    and abs(value - target) / abs(target) < Fraction(1, 200)
+                    for value in task_values
+                )
+                output_approx = sum(
+                    value.denominator != 1
+                    and abs(value - target) / abs(target) < Fraction(1, 200)
+                    for value in output_values
+                )
+                if output_approx > task_approx:
+                    return True
         return False
-    ans = normalize(correct_answer)
-    if len(ans) < 2:
+
+    if len(answer) < 2:
         return False
-    return re.search(rf"(?<!\w){re.escape(ans)}(?!\w)", normalize(output_text)) is not None
+    return re.search(rf"(?<!\w){re.escape(answer)}(?!\w)", normalize(output_text)) is not None
