@@ -1,14 +1,21 @@
-"""HTTP-сервис репетитора: POST /tutor.
+"""HTTP API and local web UI for Pavlodar Learn AI."""
 
-Запуск: uvicorn app.server:app --host 0.0.0.0 --port 8000
-"""
+import csv
+import os
+from pathlib import Path
 
-from fastapi import FastAPI
-from pydantic import BaseModel
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
 
 from app.tutor import Tutor
 
-app = FastAPI(title="AI Tutor")
+ROOT = Path(__file__).resolve().parent.parent
+DATA = ROOT / "data" / "train.csv"
+WEB = ROOT / "web"
+
+app = FastAPI(title="Pavlodar Learn AI")
 tutor = Tutor()
 
 
@@ -16,9 +23,28 @@ class TutorRequest(BaseModel):
     id: str | int | None = None
     subject: str
     language: str
-    task: str
+    task: str = Field(min_length=1, max_length=4000)
     correct_answer: str
-    student_answer: str
+    student_answer: str = Field(min_length=1, max_length=500)
+
+
+class DemoTutorRequest(BaseModel):
+    task_id: int = Field(ge=1)
+    subject: str = Field(pattern=r"^(math|physics|chemistry|informatics)$")
+    language: str = Field(pattern=r"^(ru|kk)$")
+    student_answer: str = Field(min_length=1, max_length=500)
+
+
+def load_training_rows() -> list[dict]:
+    if not DATA.is_file():
+        raise HTTPException(status_code=503, detail="Учебный набор заданий недоступен.")
+    with DATA.open(encoding="utf-8-sig", newline="") as stream:
+        return list(csv.DictReader(stream))
+
+
+@app.get("/")
+def home():
+    return FileResponse(WEB / "index.html")
 
 
 @app.get("/health")
@@ -26,10 +52,53 @@ def health():
     return {"status": "ok"}
 
 
+@app.get("/api/tasks")
+def tasks(subject: str, language: str):
+    if subject not in {"math", "physics", "chemistry", "informatics"} or language not in {"ru", "kk"}:
+        raise HTTPException(status_code=400, detail="Неизвестный предмет или язык.")
+    rows = load_training_rows()
+    return [
+        {"id": int(row["id"]), "task": row["task"], "level": row["level"], "topic": row["topic"]}
+        for row in rows
+        if row["subject"] == subject and row["language"] == language
+    ]
+
+
+@app.post("/api/tutor")
+def demo_answer(req: DemoTutorRequest):
+    """Student UI route: the expected answer is looked up on the server."""
+    row = next(
+        (
+            item for item in load_training_rows()
+            if int(item["id"]) == req.task_id
+            and item["subject"] == req.subject
+            and item["language"] == req.language
+        ),
+        None,
+    )
+    if row is None:
+        raise HTTPException(status_code=404, detail="Задание не найдено. Обновите список заданий.")
+    model_row = {
+        "id": row["id"],
+        "subject": row["subject"],
+        "language": row["language"],
+        "task": row["task"],
+        "correct_answer": row["correct_answer"],
+        "student_answer": req.student_answer,
+    }
+    parsed, _raw = tutor.answer(model_row)
+    if parsed is None:
+        raise HTTPException(status_code=503, detail="Не удалось сформировать корректный ответ. Повторите попытку.")
+    return parsed.to_dict()
+
+
 @app.post("/tutor")
 def answer(req: TutorRequest):
-    parsed, _ = tutor.answer(req.model_dump())
+    """Official hackathon evaluation contract. Keep this schema unchanged."""
+    parsed, _raw = tutor.answer(req.model_dump())
     if parsed is None:
-        # формат сломан: возвращаем пустой ответ, проверка засчитает 0
         return {"diagnosis": "", "hint_steps": [], "check_question": ""}
     return parsed.to_dict()
+
+
+app.mount("/", StaticFiles(directory=str(WEB), html=True), name="web")
