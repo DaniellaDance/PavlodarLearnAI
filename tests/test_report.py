@@ -26,7 +26,7 @@ class ModelReportTests(unittest.TestCase):
         self.assertIn("HF-файлы весов", joined)
         self.assertIn("config.json присутствует", joined)
         self.assertIn("это не означает, что HF-бенч использовал базовую модель", joined)
-        self.assertNotIn("в контейре запустится базовая модель", joined)
+        self.assertNotIn("контейнер использует базовую модель из образа", joined)
 
     def test_llamacpp_without_team_gguf_reports_container_fallback(self):
         with patch.dict(os.environ, {"TUTOR_BACKEND": "llamacpp"}, clear=True), \
