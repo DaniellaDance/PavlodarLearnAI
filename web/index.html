@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f9fd">
+  <meta name="description" content="Pavlodar Learn AI — офлайн-помощник для самостоятельного обучения.">
+  <title>Pavlodar Learn AI</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main class="wrap">
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Pavlodar Learn AI — главная">
+        <span class="brand-mark" aria-hidden="true"><span>PL</span></span>
+        <span class="brand-copy"><strong>Pavlodar <em>Learn AI</em></strong><small>Знания рядом. Даже офлайн.</small></span>
+      </a>
+      <label class="language"><span class="sr-only">Язык</span><select id="language"><option value="ru">Русский</option><option value="kk">Қазақша</option></select></label>
+    </header>
+
+    <section class="hero" aria-labelledby="heroTitle">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="status-dot"></span> OFFLINE LEARNING · AI FOR EDUCATION</p>
+        <h1 id="heroTitle">Понимай. Решай.<br><span>Открывай новое.</span></h1>
+        <p class="sub" id="subtitle">Учимся самостоятельно — даже без интернета</p>
+        <div class="scope" aria-label="Предметы проекта">
+          <span>Математика</span><span>Физика</span><span>Химия</span><span>Информатика</span>
+        </div>
+        <p class="scope-note">Целевой уровень: 11 класс · ЕНТ · 1 курс вуза</p>
+      </div>
+      <aside class="arman" aria-label="ARMAN — помощник проекта">
+        <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
+        <div class="bot">
+          <div class="bot-antenna"></div>
+          <div class="bot-head"><div class="bot-ear left"></div><div class="bot-ear right"></div><div class="bot-eyes"><i></i><i></i></div><div class="bot-smile"></div></div>
+          <div class="bot-body"><span class="bot-star">✦</span><span class="bot-core"></span></div>
+        </div>
+        <div class="arman-caption"><strong>ARMAN</strong><span>ТВОЙ AI-ДРУГ В МИРЕ ЗНАНИЙ!</span></div>
+      </aside>
+    </section>
+
+    <section class="workspace" aria-labelledby="taskTitle">
+      <div class="section-heading">
+        <div><p class="eyebrow">ТВОЯ УЧЕБНАЯ СЕССИЯ</p><h2 id="taskTitle">Разберём задание</h2></div>
+        <span class="offline-tag"><span class="status-dot"></span> Офлайн-режим</span>
+      </div>
+      <div class="form-grid">
+        <div class="field">
+          <label for="subject" id="subjectLabel">Предмет</label>
+          <select id="subject">
+            <option value="math">Математика</option>
+            <option value="physics">Физика</option>
+            <option value="chemistry">Химия</option>
+            <option value="informatics">Информатика</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="taskPicker" id="taskPickerLabel">Выбери задание</label>
+          <select id="taskPicker"><option value="">Загрузка…</option></select>
+        </div>
+        <div class="field field-wide">
+          <label for="task" id="taskLabel">Условие задания</label>
+          <textarea id="task" rows="3" readonly placeholder="Выбери задание из списка"></textarea>
+        </div>
+        <div class="field">
+          <label for="answer" id="answerLabel">Твой ответ</label>
+          <input id="answer" type="text" placeholder="Введи ответ">
+        </div>
+        <div class="field action-field">
+          <button id="check"><span>Проверить ответ</span><b aria-hidden="true">→</b></button>
+          <p>Попробуй сам — ARMAN поможет разобраться.</p>
+        </div>
+      </div>
+      <div id="result" class="result" aria-live="polite"></div>
+    </section>
+
+    <section class="bottom-row">
+      <div class="info">
+        <div class="info-icon" aria-hidden="true">✦</div>
+        <div><h2 id="aboutTitle">Работает локально</h2><p id="aboutText">Выбери подготовленное задание и введи свой ответ. Репетитор объяснит ошибку и даст подсказки, не раскрывая правильный ответ.</p></div>
+      </div>
+      <div class="language-note"><span class="language-symbol">Ә</span><div><strong>Қазақша · Русский</strong><small>Два языка обучения</small></div></div>
+    </section>
+    <footer><span>© Pavlodar Learn AI</span><span>Версия MVP · Без регистрации · Без облачных запросов</span></footer>
+  </main>
+  <script src="/app.js"></script>
+</body>
+</html>

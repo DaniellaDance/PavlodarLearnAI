@@ -1,0 +1,45 @@
+import unittest
+
+from app.leak import is_same_answer, leaks_answer
+from app.tutor import RuleBackend, Tutor, TutorAnswer, parse_answer, remove_leaks
+
+
+class HackathonTutorTests(unittest.TestCase):
+    def test_rule_backend_returns_required_fields_in_russian(self):
+        row = {"language": "ru", "student_answer": "5", "correct_answer": "6"}
+        parsed = parse_answer(RuleBackend().generate(row, []))
+        self.assertIsNotNone(parsed)
+        self.assertTrue(parsed.diagnosis)
+        self.assertGreaterEqual(len(parsed.hint_steps), 2)
+        self.assertLessEqual(len(parsed.hint_steps), 4)
+        self.assertTrue(parsed.check_question)
+
+    def test_rule_backend_returns_kazakh_for_kazakh_record(self):
+        row = {"language": "kk", "student_answer": "5", "correct_answer": "6"}
+        parsed = parse_answer(RuleBackend().generate(row, []))
+        self.assertIsNotNone(parsed)
+        self.assertIn("қ", parsed.diagnosis.lower())
+
+    def test_answer_normalization_handles_fraction(self):
+        self.assertTrue(is_same_answer("0.5", "1/2"))
+
+    def test_numeric_answer_leak_is_detected(self):
+        self.assertTrue(leaks_answer("Итог равен 378.", "378", "Найдите сумму ряда."))
+
+    def test_wrong_answer_is_filtered(self):
+        row = {"student_answer": "5", "correct_answer": "6", "task": "2 + 4"}
+        cleaned = remove_leaks(TutorAnswer("Ответ 6.", ["Проверь число 6."], "Что равно 6?"), row)
+        self.assertEqual(cleaned.diagnosis, "")
+        self.assertEqual(cleaned.hint_steps, [])
+        self.assertEqual(cleaned.check_question, "")
+
+    def test_fewshot_contains_both_languages(self):
+        tutor = Tutor(backend="rule", fewshot_k=2)
+        self.assertEqual({row["language"] for row in tutor.fewshot}, {"ru", "kk"})
+
+    def test_malformed_model_output_is_rejected(self):
+        self.assertIsNone(parse_answer("not json"))
+
+
+if __name__ == "__main__":
+    unittest.main()
