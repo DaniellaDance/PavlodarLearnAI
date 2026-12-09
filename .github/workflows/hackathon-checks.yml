@@ -175,7 +175,7 @@ jobs:
             docker logs "$offline_id"
             exit 1
           fi
-          docker exec "$offline_id" python3 - <<'PY'
+          docker exec -i "$offline_id" python3 - <<'PY'
           import json
           import urllib.request
 
