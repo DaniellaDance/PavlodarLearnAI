@@ -1,4 +1,4 @@
-name: Browser compatibility
+name: Cross-platform browser compatibility
 
 on:
   push:
@@ -15,14 +15,37 @@ jobs:
         include:
           - os: ubuntu-22.04
             browser: chromium
+            device: desktop
           - os: ubuntu-22.04
             browser: firefox
+            device: desktop
           - os: ubuntu-22.04
             browser: webkit
+            device: desktop
           - os: windows-2022
             browser: chromium
+            device: desktop
           - os: windows-2022
             browser: firefox
+            device: desktop
+          - os: macos-14
+            browser: chromium
+            device: desktop
+          - os: macos-14
+            browser: firefox
+            device: desktop
+          - os: macos-14
+            browser: webkit
+            device: desktop
+          - os: ubuntu-22.04
+            browser: chromium
+            device: android
+          - os: macos-14
+            browser: webkit
+            device: iphone
+          - os: macos-14
+            browser: webkit
+            device: ipad
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -43,6 +66,6 @@ jobs:
         if: runner.os == 'Linux'
         run: npx playwright install --with-deps ${{ matrix.browser }}
       - name: Run browser smoke tests (Fetch)
-        run: node tests/browser-smoke.cjs ${{ matrix.browser }} fetch
+        run: node tests/browser-smoke.cjs ${{ matrix.browser }} fetch ${{ matrix.device }}
       - name: Run browser smoke tests (XMLHttpRequest fallback)
-        run: node tests/browser-smoke.cjs ${{ matrix.browser }} xhr
+        run: node tests/browser-smoke.cjs ${{ matrix.browser }} xhr ${{ matrix.device }}
