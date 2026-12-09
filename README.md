@@ -45,6 +45,10 @@
 6. **Сдача до 10 декабря, 23:59 — через Google-форму организаторов:** ссылка на репозиторий, ссылка на релиз с `model.gguf`, ссылка на Kaggle-ноутбук и файл `BENCH_REPORT.md` финальной модели. Образ жюри собирает само: клонирует репозиторий (последний коммит до срока), кладёт `model.gguf` из релиза в `models/` и выполняет `docker build`. Ноутбук должен воспроизводить эту модель.
 
 
+## AI tools disclosure
+
+See [AI_TOOLS_REPORT.md](AI_TOOLS_REPORT.md) for the disclosure of AI-assisted development work required by the hackathon.
+
 ## Kaggle: fine-tuning and GGUF export
 
 A reproducible notebook is included at [`kaggle/finetune_qwen35_08b.ipynb`](kaggle/finetune_qwen35_08b.ipynb). It uses the required `Qwen/Qwen3.5-0.8B` model, LoRA SFT on `data/train.csv`, a held-out validation split from the training set, a full preliminary benchmark on `data/check.csv`, and conversion to `model.gguf` (Q8_0) using the organizer's pinned llama.cpp tag `b13075`.
