@@ -14,4 +14,5 @@ assert.strictEqual(core.tutor({task:"25 + 17", answer:"42"}).status, "correct");
 assert.strictEqual(core.tutor({task:"25 + 17", answer:"41"}).status, "incorrect");
 assert.strictEqual(core.tutor({language:"kk", task:"2 + 2", answer:"4"}).status, "correct");
 assert.ok(!core.tutor({task:"25 + 17", answer:"41"}).hint.includes("42"));
+assert.strictEqual(core.tutor({task:"", answer:""}).status, "empty");
 console.log("PASS: browser-native tutor core");
