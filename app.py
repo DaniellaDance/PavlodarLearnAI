@@ -65,8 +65,8 @@ def tutor(payload):
     if expected is None:
         return {"status": "unsupported", "message": t["unknown"], "hint": t["step"], "check_question": t["check"]}
     if normalize_answer(answer) == normalize_answer(expected):
-        return {"status": "correct", "message": t["correct"], "hint": " " + str(expected), "check_question": t["check"]}
-    return {"status": "incorrect", "message": t["incorrect"], "hint": t["hint"] + " Ответ для самопроверки: " + str(expected), "check_question": t["check"]}
+        return {"status": "correct", "message": t["correct"], "hint": t["check"], "check_question": ""}
+    return {"status": "incorrect", "message": t["incorrect"], "hint": t["hint"], "check_question": t["check"]}
 
 class Handler(BaseHTTPRequestHandler):
     def send_bytes(self, code, data, content_type):
