@@ -4,6 +4,7 @@ from unittest.mock import patch
 from fastapi import HTTPException
 
 from app import server
+from app.tutor import TutorAnswer
 
 
 class ApiIntegrationTests(unittest.TestCase):
@@ -27,7 +28,7 @@ class ApiIntegrationTests(unittest.TestCase):
         self.assertNotIn("correct_answer", result[0])
 
     def test_demo_endpoint_looks_up_answer_server_side(self):
-        expected = server.TutorAnswer(
+        expected = TutorAnswer(
             "Проверь сложение.", ["Сложи единицы отдельно.", "Затем проверь десятки."],
             "Как можно проверить сумму обратным действием?",
         )
