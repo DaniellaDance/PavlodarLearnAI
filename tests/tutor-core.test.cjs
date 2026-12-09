@@ -1,0 +1,18 @@
+"use strict";
+const assert = require("assert");
+const fs = require("fs");
+const vm = require("vm");
+const sandbox = {};
+vm.runInNewContext(fs.readFileSync("web/tutor-core.js", "utf8"), sandbox);
+const core = sandbox.PavlodarTutor;
+assert.strictEqual(core.parseArithmetic("25 + 17"), 42);
+assert.strictEqual(core.parseArithmetic("50 - 8"), 42);
+assert.strictEqual(core.parseArithmetic("6 × 7"), 42);
+assert.strictEqual(core.parseArithmetic("84 / 2"), 42);
+assert.strictEqual(core.parseArithmetic("10 / 0"), null);
+assert.strictEqual(core.tutor({task:"25 + 17", answer:"42"}).status, "correct");
+assert.strictEqual(core.tutor({task:"25 + 17", answer:"41"}).status, "incorrect");
+assert.strictEqual(core.tutor({language:"kk", task:"2 + 2", answer:"4"}).status, "correct");
+assert.ok(!core.tutor({task:"25 + 17", answer:"41"}).hint.includes("42"));
+assert.strictEqual(core.tutor({task:"", answer:""}).status, "empty");
+console.log("PASS: browser-native tutor core");

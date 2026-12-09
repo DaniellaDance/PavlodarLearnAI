@@ -65,7 +65,5 @@ jobs:
       - name: Install browser and Linux dependencies
         if: runner.os == 'Linux'
         run: npx playwright install --with-deps ${{ matrix.browser }}
-      - name: Run browser smoke tests (Fetch)
-        run: node tests/browser-smoke.cjs ${{ matrix.browser }} fetch ${{ matrix.device }}
-      - name: Run browser smoke tests (XMLHttpRequest fallback)
-        run: node tests/browser-smoke.cjs ${{ matrix.browser }} xhr ${{ matrix.device }}
+      - name: Run browser and offline PWA smoke tests
+        run: node tests/browser-smoke.cjs ${{ matrix.browser }} ${{ matrix.device }}
