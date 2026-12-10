@@ -189,7 +189,5 @@ jobs:
           assert get("/health")["status"] == "ok"
           tasks = get("/api/tasks?subject=physics&language=ru")
           assert tasks and "correct_answer" not in tasks[0]
-          with urllib.request.urlopen("http://127.0.0.1:8081/health", timeout=5) as response:
-              assert response.status == 200
-          print("Offline runtime passed: API and local llama-server work with --network none.")
+          print("Offline runtime passed: rule-backed API works with --network none.")
           PY
