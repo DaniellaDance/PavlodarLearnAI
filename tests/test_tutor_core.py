@@ -86,6 +86,21 @@ class TutorContractTests(unittest.TestCase):
         self.assertNotIn("физика", joined)
         self.assertNotIn("химия", joined)
 
+    def test_fewshot_k_limits_examples_after_subject_language_filtering(self):
+        row = {"subject": "chemistry", "language": "ru", "task": "HCl",
+               "correct_answer": "1", "student_answer": "2"}
+        def example(topic):
+            return {
+                "subject": "chemistry", "language": "ru", "topic": topic,
+                "error_type": "same", "task": topic, "correct_answer": "1",
+                "student_answer": "2", "ref_diagnosis": "Диагноз",
+                "ref_hints": "Шаг 1 | Шаг 2", "ref_check": "Вопрос?"
+            }
+        examples = [example("первый"), example("второй"), example("третий")]
+        self.assertEqual(len(build_messages(row, examples, k=1)), 3)
+        self.assertEqual(len(build_messages(row, examples, k=2)), 5)
+        self.assertEqual(len(build_messages(row, examples, k=0)), 2)
+
     def test_reference_training_target_is_capped_at_four_steps(self):
         row = {
             "ref_diagnosis": "Проверь ход решения.",
