@@ -29,6 +29,7 @@ ENV TUTOR_BACKEND=llamacpp \
     MODEL_PATH=/srv/tutor/models/model.gguf \
     LLAMA_URL=http://127.0.0.1:8081 \
     LLAMA_THREADS=4 \
+    LLAMA_CTX_SIZE=8192 \
     FEWSHOT_K=2 \
     BENCH_MODEL_PATH=/srv/tutor/models/model.gguf
 
