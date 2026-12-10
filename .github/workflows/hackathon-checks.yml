@@ -245,6 +245,7 @@ jobs:
           path: |
             mode_benchmark.json
             mode_benchmark.csv
+            mode_human_review.csv
             arman_gguf_evaluation.json
             arman_human_review.csv
           if-no-files-found: warn
