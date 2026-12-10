@@ -71,15 +71,27 @@ function waitForServer(child, attempts) {
     await brandLogo.waitFor({ state: "visible" });
     const logoLoaded = await brandLogo.evaluate(img => img.complete && img.naturalWidth > 0);
     if (!logoLoaded) throw new Error("Brand SVG logo did not load");
-    const appManifest = await page.evaluate(async () => {
-      const response = await fetch("/manifest.webmanifest");
-      if (!response.ok) throw new Error("App manifest did not load");
-      const manifest = await response.json();
-      const icon = manifest.icons && manifest.icons[0];
-      if (!icon || !icon.src) throw new Error("App icon is missing from manifest");
-      const iconResponse = await fetch(icon.src);
-      return iconResponse.ok;
-    });
+
+    // Use XHR for this harness check so the fallback path itself never depends on fetch().
+    const appManifest = await page.evaluate(() => new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open("GET", "/manifest.webmanifest");
+      xhr.onload = () => {
+        if (xhr.status < 200 || xhr.status >= 300) return reject(new Error("App manifest did not load"));
+        try {
+          const manifest = JSON.parse(xhr.responseText);
+          const icon = manifest.icons && manifest.icons[0];
+          if (!icon || !icon.src) return reject(new Error("App icon is missing from manifest"));
+          const iconXhr = new XMLHttpRequest();
+          iconXhr.open("GET", icon.src);
+          iconXhr.onload = () => resolve(iconXhr.status >= 200 && iconXhr.status < 300);
+          iconXhr.onerror = () => reject(new Error("App SVG icon request failed"));
+          iconXhr.send();
+        } catch (error) { reject(error); }
+      };
+      xhr.onerror = () => reject(new Error("App manifest request failed"));
+      xhr.send();
+    }));
     if (!appManifest) throw new Error("App SVG icon did not load");
 
     const taskPicker = page.locator("#taskPicker");
@@ -92,7 +104,6 @@ function waitForServer(child, attempts) {
     await taskPicker.selectOption(taskId);
     if (!(await page.locator("#task").inputValue())) throw new Error("Selected task text is empty");
 
-    // The task statement is intentionally read-only; only the student's answer is editable.
     await page.locator("#answer").fill("definitely-not-the-reference-answer");
     if (isMobile) await page.locator("#check").tap();
     else await page.locator("#check").click();
