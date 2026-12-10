@@ -49,3 +49,27 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:19px 2px 0;co
 @media(max-width:700px){.wrap{padding:16px 14px 22px}.hero{grid-template-columns:1fr;padding:25px 22px;min-height:0}.arman{min-height:190px;margin-top:8px}.hero:after{right:-100px}.scope-note{font-size:10px}.workspace{padding:20px 18px}.bottom-row{grid-template-columns:1fr}.language-note{justify-content:flex-start}}
 @media(max-width:460px){.topbar{margin-bottom:15px}.brand-copy strong{font-size:15px}.brand-mark{width:38px;height:38px}.hero{padding:22px 17px;border-radius:18px}h1{font-size:34px}.sub{font-size:14px}.scope{gap:5px}.scope span{font-size:10px;padding:5px 8px}.section-heading{align-items:flex-start;flex-direction:column}.form-grid{grid-template-columns:1fr}.field-wide{grid-column:auto}.workspace{padding:18px 15px}footer{flex-direction:column;gap:4px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important}}
+
+/* Narrow-screen safeguards: keep the layout inside the device viewport. */
+@media(max-width:460px){
+  .topbar{flex-wrap:wrap;align-items:center}
+  .brand{flex:1 1 190px;min-width:0}
+  .brand-copy{min-width:0}
+  .brand-copy strong{overflow-wrap:anywhere}
+  .language{flex:0 0 auto;margin-left:auto}
+  .language select{max-width:100%;font-size:12px;padding:8px 24px 8px 9px}
+  .eyebrow{max-width:100%;flex-wrap:wrap;letter-spacing:1px;font-size:9px}
+  .hero-copy,.workspace,.form-grid,.field{min-width:0}
+  .scope span{max-width:100%;overflow-wrap:anywhere}
+  .offline-tag{max-width:100%;white-space:normal}
+  .result{overflow-wrap:anywhere;word-break:normal}
+  footer span{overflow-wrap:anywhere}
+}
+@media(max-width:360px){
+  .wrap{padding-right:10px;padding-left:10px}
+  .hero{padding-right:13px;padding-left:13px}
+  .workspace{padding-right:12px;padding-left:12px}
+  .brand-copy strong{font-size:14px}
+  h1{font-size:31px}
+  .eyebrow{letter-spacing:.65px}
+}
