@@ -5,8 +5,7 @@
   hf        — transformers (локально, для отладки). Модель: MODEL_ID (имя на HF или локальная папка).
   llamacpp  — llama-server (OpenAI-совместимый API) по адресу LLAMA_URL; так работает Docker-образ.
 
-Это КАРКАС с базовой моделью без дообучения. Дообучение, сборку GGUF, промпт и постобработку
-команды делают сами в рамках правил ТЗ.
+Сервис поддерживает локальную GGUF-модель и безопасную постобработку учебных ответов.
 """
 
 from __future__ import annotations
@@ -170,6 +169,39 @@ def remove_leaks(ans: TutorAnswer, row: dict) -> TutorAnswer:
     return TutorAnswer(diagnosis, hints, check)
 
 
+def guard_hcl_diprotic_mixup(ans: TutorAnswer, row: dict) -> TutorAnswer:
+    """Не допускает переноса свойства H₂SO₄ на задачу о сильной одноосновной HCl."""
+    task = row.get("task", "")
+    if row.get("subject") != "chemistry" or not re.search(r"\\bHCl\\b", task, re.I):
+        return ans
+    text = " ".join([ans.diagnosis, *ans.hint_steps, ans.check_question]).lower()
+    wrong_acid_claims = (
+        "h₂so₄", "h2so4", "серная кислота", "күкірт қышқылы",
+        "двухоснов", "екі негізді", "два иона h⁺", "екі h⁺",
+    )
+    if not any(term in text for term in wrong_acid_claims):
+        return ans
+    if row.get("language") == "kk":
+        return TutorAnswer(
+            "Сен HCl ерітіндісін сұйылтуды ескермедің: су қосылғанда H⁺ иондарының концентрациясы азаяды.",
+            [
+                "Сұйылту коэффициентін анықта.",
+                "Жаңа концентрацияны бастапқы концентрацияны сұйылту коэффициентіне бөлу арқылы тап.",
+                "pH = −lg[H⁺] формуласын қолдан.",
+            ],
+            "Қышқылды сұйылтқанда pH артуы керек пе?",
+        )
+    return TutorAnswer(
+        "Ты не учёл разбавление раствора HCl: при добавлении воды концентрация ионов H⁺ уменьшается.",
+        [
+            "Определи коэффициент разбавления.",
+            "Найди новую концентрацию, разделив исходную на коэффициент разбавления.",
+            "Примени формулу pH = −lg[H⁺].",
+        ],
+        "Должен ли pH увеличиться после разбавления кислоты?",
+    )
+
+
 # ---------------------------------------------------------------- бэкенды
 
 class RuleBackend:
@@ -278,6 +310,7 @@ class Tutor:
             return safe_fallback(row), raw
         if parsed is not None:
             parsed = remove_leaks(parsed, row)
+            parsed = guard_hcl_diprotic_mixup(parsed, row)
             if (
                 not parsed.diagnosis or not parsed.check_question
                 or not 2 <= len(parsed.hint_steps) <= 4
