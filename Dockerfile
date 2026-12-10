@@ -25,13 +25,15 @@ RUN mkdir -p /srv/tutor/models \
 COPY docker/entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
 
-# Few-shot отключён: эталонные примеры доступны ученику только в отдельной вкладке сайта.
+# Два наиболее релевантных примера подбираются по предмету и языку.
+# Полный выходной лимит сохранён; скорость проверяется отдельным строгим бенчмарком.
 ENV TUTOR_BACKEND=llamacpp \
     MODEL_PATH=/srv/tutor/models/model.gguf \
     LLAMA_URL=http://127.0.0.1:8081 \
     LLAMA_THREADS=4 \
     LLAMA_CTX_SIZE=8192 \
-    FEWSHOT_K=0 \
+    FEWSHOT_K=2 \
+    MAX_NEW_TOKENS=256 \
     BENCH_MODEL_PATH=/srv/tutor/models/model.gguf
 
 EXPOSE 8000
