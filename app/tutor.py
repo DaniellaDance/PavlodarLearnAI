@@ -204,7 +204,7 @@ def remove_leaks(ans: TutorAnswer, row: dict) -> TutorAnswer:
 
 
 def guard_response_language(ans: TutorAnswer, row: dict) -> TutorAnswer:
-    """Reject obvious cross-language contamination before returning tutor guidance."""
+    """Reject mixed-language, malformed-script and visibly garbled tutor text."""
     text = " ".join([ans.diagnosis, *ans.hint_steps, ans.check_question]).lower()
     words = set(re.findall(r"[a-zа-яёәғқңөұүһі]+", text))
     letters = [char for char in text if char.isalpha()]
@@ -213,16 +213,40 @@ def guard_response_language(ans: TutorAnswer, row: dict) -> TutorAnswer:
         if letters else 0.0
     )
     kazakh_letters = "әғқңөұүһі"
+    # Stem checks catch inflected Russian words (e.g. "проверь", "распределённая")
+    # that an exact-word list misses in Kazakh responses.
+    russian_stems = (
+        "ответ", "ошиб", "проверь", "провер", "услов", "задач", "ученик",
+        "правиль", "найд", "подстав", "вычисл", "формул", "получ", "раздел",
+        "умнож", "температур", "количеств", "значен", "решен",
+    )
+    kazakh_stems = (
+        "дұрыс", "қате", "жауап", "тапсыр", "оқуш", "тексер", "есепт",
+        "шарт", "көбейт", "бөл", "таб", "мән", "теңдеу",
+    )
+    # These are common signs of code-switching or corrupted generations in this model.
+    garbled_stems = (
+        "распредел", "итерац", "распределён", "распределен", "значуат",
+        "қымбат шек", "мәндерін таптың", "цепочки", "первообразн",
+        "менделеев", "himself", "divide", "logarithm",
+    )
+    has_latin_word = bool(re.search(r"(?<![A-Za-z])[A-Za-z]{2,}(?![A-Za-z])", text))
+    garbled = any(stem in text for stem in garbled_stems)
     if row.get("language") == "ru":
-        kazakh_only_words = {"дұрыс", "қате", "жауап", "тапсырма", "оқушы", "тексер"}
         contaminated = (
             cyrillic_ratio < 0.55
             or any(char in text for char in kazakh_letters)
-            or bool(words & kazakh_only_words)
+            or any(stem in text for stem in kazakh_stems)
+            or has_latin_word
+            or garbled
         )
     elif row.get("language") == "kk":
-        russian_only_words = {"ответ", "ошибка", "проверь", "условие", "задача", "ученик", "правильный"}
-        contaminated = cyrillic_ratio < 0.45 or bool(words & russian_only_words)
+        contaminated = (
+            cyrillic_ratio < 0.60
+            or any(stem in text for stem in russian_stems)
+            or has_latin_word
+            or garbled
+        )
     else:
         contaminated = True
     return safe_fallback(row) if contaminated else ans
