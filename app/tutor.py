@@ -73,15 +73,18 @@ def reference_json(row: dict) -> str:
 
 def build_messages(row: dict, fewshot: list[dict]) -> list[dict]:
     messages = [{"role": "system", "content": SYSTEM_PROMPT}]
-    # Retrieval по типу ошибки/теме важнее общей похожести предмета:
-    # это помогает не переносить, например, свойства H₂SO₄ на задачу про HCl.
+    # Не смешиваем языки и предметы: маленькая модель легко переносит
+    # терминологию и формулы из нерелевантных примеров.
+    compatible = [
+        ex for ex in fewshot
+        if ex.get("subject") == row.get("subject")
+        and ex.get("language") == row.get("language")
+    ]
     ordered = sorted(
-        fewshot,
+        compatible,
         key=lambda ex: (
             ex.get("error_type") != row.get("error_type"),
             ex.get("topic") != row.get("topic"),
-            ex.get("subject") != row.get("subject"),
-            ex.get("language") != row.get("language"),
         ),
     )[:4]
     for ex in ordered:
