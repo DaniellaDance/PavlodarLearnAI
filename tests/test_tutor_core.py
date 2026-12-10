@@ -79,7 +79,7 @@ class TutorContractTests(unittest.TestCase):
             example("chemistry", "ru", "та же тема"),
         ])
         example_messages = messages[1:-1]
-        self.assertEqual(len(example_messages), 2)
+        self.assertEqual(len(example_messages), 4)
         joined = " ".join(message["content"] for message in example_messages)
         self.assertIn("та же тема", joined)
         self.assertIn("другая химическая тема", joined)
