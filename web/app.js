@@ -7,6 +7,13 @@
   var answer = document.getElementById("answer");
   var result = document.getElementById("result");
   var currentTaskId = null;
+  var tutorTab = document.getElementById("tutorTab");
+  var examplesTab = document.getElementById("examplesTab");
+  var tutorPanel = document.getElementById("tutorPanel");
+  var examplesPanel = document.getElementById("examplesPanel");
+  var examplesSubject = document.getElementById("examplesSubject");
+  var examplesList = document.getElementById("examplesList");
+  var examplesLoaded = false;
 
   var copy = {
     ru: {
@@ -19,7 +26,8 @@
       noTasks:"Для выбранного предмета и языка пока нет заданий.",
       selectTask:"Сначала выбери задание из списка.",
       about:"Работает локально",
-      aboutText:"Выбери подготовленное задание и введи свой ответ. Репетитор объяснит ошибку и даст подсказки, не раскрывая правильный ответ."
+      aboutText:"Выбери подготовленное задание и введи свой ответ. Репетитор объяснит ошибку и даст подсказки, не раскрывая правильный ответ.",
+      tutorTab:"Репетитор", examplesTab:"Примеры", examplesTitle:"Примеры объяснений ARMAN", examplesIntro:"Посмотри, как репетитор разбирает типичные ошибки. Эти примеры показываются отдельно и не добавляются в запрос к модели.", examplesSubject:"Предмет", exampleTask:"Задание", exampleAnswer:"Ответ ученика", exampleCorrect:"Ответ верный", exampleWrong:"Ответ с ошибкой", exampleDiagnosis:"Диагноз", exampleHints:"Подсказки", exampleCheck:"Проверочный вопрос", examplesLoading:"Загружаю примеры…", examplesEmpty:"Для этого предмета пока нет примеров.", examplesError:"Не удалось загрузить примеры."
     },
     kk: {
       audienceDescription:"Қазақстан мектеп түлектері мен жоғары оқу орындары студенттеріне арналған интеллектуалды білім беру платформасы. ARMAN AI-тәлімгерімен ҰБТ-ға дайындық және математика, физика, химия мен информатиканы меңгеру. Қазақ және орыс тілдерінде, интернетсіз де оқуға болады.",
@@ -31,7 +39,8 @@
       noTasks:"Таңдалған пән мен тілде әзірге тапсырмалар жоқ.",
       selectTask:"Алдымен тізімнен тапсырманы таңда.",
       about:"Жергілікті режимде жұмыс істейді",
-      aboutText:"Дайын тапсырманы таңдап, жауабыңды енгіз. Репетитор қатені түсіндіріп, дұрыс жауапты ашпай кеңес береді."
+      aboutText:"Дайын тапсырманы таңдап, жауабыңды енгіз. Репетитор қатені түсіндіріп, дұрыс жауапты ашпай кеңес береді.",
+      tutorTab:"Репетитор", examplesTab:"Мысалдар", examplesTitle:"ARMAN түсіндірмелерінің мысалдары", examplesIntro:"Репетитордың типтік қателерді қалай талдайтынын көр. Бұл мысалдар бөлек көрсетіледі және модель сұрауына қосылмайды.", examplesSubject:"Пән", exampleTask:"Тапсырма", exampleAnswer:"Оқушының жауабы", exampleCorrect:"Жауап дұрыс", exampleWrong:"Қате жауап", exampleDiagnosis:"Диагноз", exampleHints:"Кеңестер", exampleCheck:"Тексеру сұрағы", examplesLoading:"Мысалдар жүктелуде…", examplesEmpty:"Бұл пән бойынша әзірге мысалдар жоқ.", examplesError:"Мысалдарды жүктеу мүмкін болмады."
     }
   };
 
@@ -84,6 +93,11 @@
     document.getElementById("check").querySelector("span").textContent = c.button;
     document.getElementById("aboutTitle").textContent = c.about;
     document.getElementById("aboutText").textContent = c.aboutText;
+    tutorTab.textContent = c.tutorTab;
+    examplesTab.textContent = c.examplesTab;
+    document.getElementById("examplesTitle").textContent = c.examplesTitle;
+    document.getElementById("examplesIntro").textContent = c.examplesIntro;
+    document.getElementById("examplesSubjectLabel").textContent = c.examplesSubject;
     result.textContent = "";
   }
 
@@ -124,6 +138,8 @@
   }
 
   language.addEventListener("change", function () {
+    examplesLoaded = false;
+    if (!examplesPanel.hidden) { loadExamples(); }
     setLanguageText();
     loadTasks();
   });
@@ -233,6 +249,65 @@
   }
 
   language.addEventListener("change", applyProfile);
+  document.getElementById("examplesTitle").textContent = copy[language.value].examplesTitle;
+  document.getElementById("examplesIntro").textContent = copy[language.value].examplesIntro;
+  document.getElementById("examplesSubjectLabel").textContent = copy[language.value].examplesSubject;
+
+  function setActiveTab(showExamples) {
+    tutorPanel.hidden = showExamples;
+    examplesPanel.hidden = !showExamples;
+    tutorTab.classList.toggle("active", !showExamples);
+    examplesTab.classList.toggle("active", showExamples);
+    tutorTab.setAttribute("aria-selected", String(!showExamples));
+    examplesTab.setAttribute("aria-selected", String(showExamples));
+    if (showExamples && !examplesLoaded) { loadExamples(); }
+  }
+
+  function appendText(parent, tag, className, value) {
+    var node = document.createElement(tag);
+    if (className) { node.className = className; }
+    node.textContent = value || "";
+    parent.appendChild(node);
+    return node;
+  }
+
+  function loadExamples() {
+    var c = copy[language.value];
+    examplesList.textContent = c.examplesLoading;
+    requestJSON("/api/examples?subject=" + encodeURIComponent(examplesSubject.value) +
+      "&language=" + encodeURIComponent(language.value))
+      .then(function (response) {
+        if (!response.ok) { throw new Error("examples"); }
+        examplesList.textContent = "";
+        response.data.forEach(function (item) {
+          var card = document.createElement("article");
+          card.className = "example-card";
+          appendText(card, "h3", "", item.topic + " · " + item.level);
+          appendText(card, "p", "example-label", c.exampleTask);
+          appendText(card, "p", "example-value", item.task);
+          appendText(card, "p", "example-label", c.exampleAnswer);
+          appendText(card, "p", "example-value", item.student_answer);
+          appendText(card, "p", "example-status", item.is_correct ? c.exampleCorrect : c.exampleWrong);
+          appendText(card, "p", "example-label", c.exampleDiagnosis);
+          appendText(card, "p", "example-value", item.diagnosis);
+          appendText(card, "p", "example-label", c.exampleHints);
+          var list = document.createElement("ol");
+          item.hint_steps.forEach(function (hint) { appendText(list, "li", "", hint); });
+          card.appendChild(list);
+          appendText(card, "p", "example-label", c.exampleCheck);
+          appendText(card, "p", "example-value", item.check_question);
+          examplesList.appendChild(card);
+        });
+        if (!response.data.length) { examplesList.textContent = c.examplesEmpty; }
+        examplesLoaded = true;
+      })
+      .catch(function () { examplesList.textContent = c.examplesError; });
+  }
+
+  tutorTab.addEventListener("click", function () { setActiveTab(false); });
+  examplesTab.addEventListener("click", function () { setActiveTab(true); });
+  examplesSubject.addEventListener("change", loadExamples);
+
   setLanguageText();
   loadTasks();
   applyProfile();
