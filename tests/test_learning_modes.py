@@ -64,6 +64,28 @@ class LearningModeTests(unittest.TestCase):
         self.assertEqual(guarded.to_dict(), safe_fallback(row).to_dict())
         self.assertIn("Жауабыңда қате бар", guarded.diagnosis)
 
+    def test_kazakh_garbled_and_russian_inflections_use_safe_fallback(self):
+        row = {"language":"kk","subject":"math","task":"Ықтималдықты табыңыз",
+               "correct_answer":"0.3125","student_answer":"0.016"}
+        mixed = TutorAnswer(
+            "Вынос мыслительного процесса формулаға не включён.",
+            ["p/q итерациялық распределённая вероятность", "Сенің мәндерін таптың"],
+            "Когда число испытаний 1, қандай жауап шыға ма?"
+        )
+        guarded = guard_response_language(mixed, row)
+        self.assertEqual(guarded.to_dict(), safe_fallback(row).to_dict())
+
+    def test_russian_garbled_domain_terms_use_safe_fallback(self):
+        row = {"language":"ru","subject":"physics","task":"Найдите КПД цикла Карно",
+               "correct_answer":"0.7","student_answer":"0.5"}
+        mixed = TutorAnswer(
+            "Ты подставил температуры в формулу Цепочки.",
+            ["Переведи результат в кельвины.", "Умножь на 5/9."],
+            "Что изменится в формуле?"
+        )
+        guarded = guard_response_language(mixed, row)
+        self.assertEqual(guarded.to_dict(), safe_fallback(row).to_dict())
+
     def test_benchmark_language_gate_rejects_wrong_script(self):
         self.assertTrue(language_ok("Жауабың дұрыс. Есептің шартын қайта оқы.", "kk"))
         self.assertTrue(language_ok("Ответ неверный. Проверь условие задачи.", "ru"))
