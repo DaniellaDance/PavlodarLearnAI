@@ -53,6 +53,19 @@
         <div><p class="eyebrow">ТВОЯ УЧЕБНАЯ СЕССИЯ</p><h2 id="taskTitle">Разберём задание</h2></div>
         <span class="offline-tag"><span class="status-dot"></span> Офлайн-режим</span>
       </div>
+      <div class="field mode-field">
+        <label for="learningMode">Учебный режим</label>
+        <select id="learningMode">
+          <option value="blitz">Блиц — задания на время с подсказками ARMAN</option>
+          <option value="lecture">Лекция — последовательное объяснение и закрепление</option>
+        </select>
+        <p id="modeDescription">В блице на каждое задание отводится 60 секунд. Подсказки ARMAN доступны.</p>
+      </div>
+      <div class="mode-progress" aria-live="polite">
+        <span id="modeCounter">Задание 1 из 100</span>
+        <span id="modeTimer">01:00</span>
+        <span id="modeScore">Верно: 0 · Ошибки: 0</span>
+      </div>
       <div class="form-grid">
         <div class="field">
           <label for="subject" id="subjectLabel">Предмет</label>
@@ -98,6 +111,6 @@
     </section>
     <footer><span>© Pavlodar Learn AI</span><span>Версия MVP · Без регистрации · Без облачных запросов</span></footer>
   </main>
-  <script src="/app.js"></script>
+  <script src="/app.js"></script>\n  <script src="/modes.js"></script>
 </body>
 </html>
