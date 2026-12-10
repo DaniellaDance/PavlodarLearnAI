@@ -131,7 +131,7 @@
         return postJSON("/api/check",payload).then(function(check){return {guidance:data,correct:check.is_correct};});
       })
       .then(function(response){
-        if (!isSameSession()) { return; }
+        if (!isSameSession() || completed[requestContext.task_id]) { return; }
         var data=response.guidance, correct=response.correct===true;
         result.classList.add("response");
         result.textContent=[data.diagnosis].concat(data.hint_steps||[],[data.check_question]).filter(Boolean).join("\n\n");
