@@ -21,7 +21,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 LATEST = ROOT / "BENCH_REPORT.md"
 HISTORY = ROOT / "reports"
-MODEL = ROOT / "models" / "model.gguf"
+MODEL = Path(os.getenv("BENCH_MODEL_PATH", str(ROOT / "models" / "model.gguf")))
 
 
 def _git(*args: str) -> str:
@@ -53,7 +53,7 @@ def model_info(url: str | None) -> list[str]:
     lines = [f"| Режим | {backend} |"]
     if MODEL.exists():
         size_mb = MODEL.stat().st_size / 2**20
-        lines.append(f"| Файл модели | `models/model.gguf`, {size_mb:.0f} МБ |")
+        lines.append(f"| Файл модели | `{MODEL}`, {size_mb:.0f} МБ |")
         lines.append(f"| SHA-256 модели | `{_sha256(MODEL)}` |")
     else:
         lines.append("| Файл модели | нет `models/model.gguf` (в контейнере запустится базовая модель) |")
