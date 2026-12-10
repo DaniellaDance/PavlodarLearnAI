@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 
 from app.tutor import SYSTEM_PROMPT, parse_answer
-from app.server import load_training_rows
+from app.server import load_training_rows, tasks
 
 ROOT = Path(__file__).resolve().parents[1]
 STANDARD_PATH = ROOT / "docs" / "ARMAN_PEDAGOGY_STANDARD.md"
@@ -320,6 +320,8 @@ class ArmanPedagogyCoverageMatrixTests(unittest.TestCase):
         self.assertEqual({row["language"] for row in practice}, {"ru", "kk"})
         self.assertEqual(sum(row["language"] == "ru" for row in practice), 7)
         self.assertEqual(sum(row["language"] == "kk" for row in practice), 7)
+        self.assertEqual(len(tasks(subject="informatics", language="ru")), 7)
+        self.assertEqual(len(tasks(subject="informatics", language="kk")), 7)
         for row in practice:
             with self.subTest(task_id=row["id"]):
                 self.assertTrue(row["task"].strip())
