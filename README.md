@@ -14,6 +14,10 @@ Pavlodar Learn AI — офлайн ИИ-репетитор для математ
 
 ![AI Hackathon 2026](docs/banner/banner.png)
 
+## Защита проекта
+
+Краткий сценарий демонстрации на 3–4 минуты: [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md).
+
 ## Документы хакатона
 
 | Документ | Что внутри |
