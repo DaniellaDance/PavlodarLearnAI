@@ -67,6 +67,21 @@ function waitForServer(child, attempts) {
     await page.goto(BASE + "/", { waitUntil: "load" });
     if (await page.title() !== "Pavlodar Learn AI") throw new Error("Page title mismatch");
 
+    const brandLogo = page.locator(".brand img");
+    await brandLogo.waitFor({ state: "visible" });
+    const logoLoaded = await brandLogo.evaluate(img => img.complete && img.naturalWidth > 0);
+    if (!logoLoaded) throw new Error("Brand SVG logo did not load");
+    const appManifest = await page.evaluate(async () => {
+      const response = await fetch("/manifest.webmanifest");
+      if (!response.ok) throw new Error("App manifest did not load");
+      const manifest = await response.json();
+      const icon = manifest.icons && manifest.icons[0];
+      if (!icon || !icon.src) throw new Error("App icon is missing from manifest");
+      const iconResponse = await fetch(icon.src);
+      return iconResponse.ok;
+    });
+    if (!appManifest) throw new Error("App SVG icon did not load");
+
     const taskPicker = page.locator("#taskPicker");
     await page.waitForFunction(() => {
       const picker = document.querySelector("#taskPicker");
