@@ -51,12 +51,15 @@ def load_fewshot(path: Path | None = None, k: int = 2) -> list[dict]:
         for row in csv.DictReader(f):
             if row.get("ref_diagnosis") and row.get("is_correct", "false") == "false":
                 rows.append(row)
-    # по одному примеру на язык, чтобы модель видела оба
+    # Разнообразим примеры по предмету и языку: иначе первые строки CSV
+    # вытесняют химию и другие дисциплины из контекста модели.
     picked, seen = [], set()
     for row in rows:
-        if row["language"] not in seen:
-            picked.append(row)
-            seen.add(row["language"])
+        key = (row.get("subject"), row.get("language"))
+        if key in seen:
+            continue
+        picked.append(row)
+        seen.add(key)
         if len(picked) >= k:
             break
     return picked
@@ -80,7 +83,15 @@ def reference_json(row: dict) -> str:
 
 def build_messages(row: dict, fewshot: list[dict]) -> list[dict]:
     messages = [{"role": "system", "content": SYSTEM_PROMPT}]
-    for ex in fewshot:
+    # Сначала показываем модели примеры того же предмета и языка.
+    ordered = sorted(
+        fewshot,
+        key=lambda ex: (
+            ex.get("subject") != row.get("subject"),
+            ex.get("language") != row.get("language"),
+        ),
+    )
+    for ex in ordered:
         messages.append({"role": "user", "content": user_message(ex)})
         messages.append({"role": "assistant", "content": reference_json(ex)})
     messages.append({"role": "user", "content": user_message(row)})
