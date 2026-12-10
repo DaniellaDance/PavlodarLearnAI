@@ -38,6 +38,22 @@ class HackathonTutorTests(unittest.TestCase):
         tutor = Tutor(backend="rule", fewshot_k=2)
         self.assertEqual({row["language"] for row in tutor.fewshot}, {"ru", "kk"})
 
+    def test_fewshot_covers_chemistry_in_both_languages(self):
+        tutor = Tutor(backend="rule", fewshot_k=8)
+        chemistry = [row for row in tutor.fewshot if row["subject"] == "chemistry"]
+        self.assertEqual({row["language"] for row in chemistry}, {"ru", "kk"})
+
+    def test_messages_prioritize_same_subject_and_language_examples(self):
+        from app.tutor import build_messages
+
+        examples = [
+            {"subject": "math", "language": "ru", "task": "math", "correct_answer": "1", "student_answer": "0", "ref_diagnosis": "d", "ref_hints": "h1 | h2", "ref_check": "q"},
+            {"subject": "chemistry", "language": "kk", "task": "chem", "correct_answer": "1", "student_answer": "0", "ref_diagnosis": "d", "ref_hints": "h1 | h2", "ref_check": "q"},
+        ]
+        row = {"subject": "chemistry", "language": "kk", "task": "target", "correct_answer": "2", "student_answer": "0"}
+        messages = build_messages(row, examples)
+        self.assertIn("Задача: chem", messages[1]["content"])
+
     def test_malformed_model_output_is_rejected(self):
         self.assertIsNone(parse_answer("not json"))
 
