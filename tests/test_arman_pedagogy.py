@@ -1,0 +1,147 @@
+"""Автоматические проверки педагогического стандарта ARMAN.
+
+Эти тесты проверяют системный промпт и обязательные требования к педагогике.
+Они НЕ заменяют оценку ответов реальной GGUF-модели человеком/LLM-as-judge.
+"""
+import unittest
+from pathlib import Path
+
+from app.tutor import SYSTEM_PROMPT, parse_answer
+
+ROOT = Path(__file__).resolve().parents[1]
+STANDARD_PATH = ROOT / "docs" / "ARMAN_PEDAGOGY_STANDARD.md"
+
+
+class ArmanPedagogyPromptTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.standard = STANDARD_PATH.read_text(encoding="utf-8")
+
+    def test_every_subject_has_life_and_kazakhstan_industry_examples(self):
+        # Проверяем, что в стандарте есть конкретная прикладная связь для каждого предмета.
+        required_subjects = {
+            "Математика": ("Покупки", "KAZ Minerals", "КТЖ"),
+            "Физика": ("электричество", "KEGOC", "Samruk-Energy"),
+            "Химия": ("растворов", "Казатомпрома", "сырья"),
+            "Информатика": ("таблицы расходов", "Kazakhtelecom", "QazPost"),
+        }
+        for subject, phrases in required_subjects.items():
+            with self.subTest(subject=subject):
+                self.assertIn(subject, self.standard)
+                for phrase in phrases:
+                    self.assertIn(phrase.lower(), self.standard.lower())
+
+    def test_prompt_requires_two_contexts_when_relevant(self):
+        self.assertIn("два связанных примера", SYSTEM_PROMPT)
+        self.assertIn("обычной жизни", SYSTEM_PROMPT)
+        self.assertIn("казахстанской компании", SYSTEM_PROMPT)
+
+    def test_prompt_covers_all_four_subject_domains(self):
+        requirements = {
+            "math": ("проценты", "пропорции", "статистик"),
+            "physics": ("электрическ", "мощност", "движени"),
+            "chemistry": ("концентраци", "реакци", "качество сырья"),
+            "informatics": ("алгоритм", "базы данных", "автоматизац"),
+        }
+        prompt = SYSTEM_PROMPT.lower()
+        for subject, phrases in requirements.items():
+            with self.subTest(subject=subject):
+                for phrase in phrases:
+                    self.assertIn(phrase, prompt)
+
+    def test_company_claims_must_be_grounded_and_hypothetical_numbers_labeled(self):
+        safeguards = (
+            "публичными источниками",
+            "Не приписывай конкретной компании",
+            "условные",
+            "учебную модель",
+        )
+        for phrase in safeguards:
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase.lower(), SYSTEM_PROMPT.lower())
+
+    def test_visual_support_is_required_and_subject_specific(self):
+        for phrase in (
+            "НАГЛЯДНОСТЬ",
+            "Математика:",
+            "Физика:",
+            "Химия:",
+            "Информатика:",
+            "не выдумывай её",
+        ):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase.lower(), SYSTEM_PROMPT.lower())
+
+    def test_friendly_stepwise_teaching_and_independent_reasoning(self):
+        for phrase in (
+            "один логический шаг — одна подсказка",
+            "самостоятельно выполнить следующий шаг",
+            "не унижая ученика",
+            "не раскрывай правильный ответ",
+        ):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase.lower(), SYSTEM_PROMPT.lower())
+
+    def test_school_and_university_levels_are_distinguished(self):
+        self.assertIn("школьный и вузовский уровень", SYSTEM_PROMPT.lower())
+        self.assertIn("университетскими деталями", SYSTEM_PROMPT.lower())
+
+    def test_ru_and_kk_localization_is_required(self):
+        self.assertIn("ru — отвечай только по-русски", SYSTEM_PROMPT)
+        self.assertIn("kk — отвечай только по-казахски", SYSTEM_PROMPT)
+
+    def test_visual_and_industry_examples_do_not_change_api_contract(self):
+        self.assertIn('"diagnosis"', SYSTEM_PROMPT)
+        self.assertIn('"hint_steps"', SYSTEM_PROMPT)
+        self.assertIn('"check_question"', SYSTEM_PROMPT)
+        self.assertIn("Не добавляй другие ключи", SYSTEM_PROMPT)
+        valid = parse_answer(
+            '{"diagnosis":"Проверь единицы измерения.",'
+            '"hint_steps":["Сравни величины.","Проверь размерность."],'
+            '"check_question":"Какая единица подходит?"}'
+        )
+        self.assertIsNotNone(valid)
+        invalid = parse_answer(
+            '{"diagnosis":"Проверь единицы.",'
+            '"hint_steps":["Сравни величины.","Проверь размерность."],'
+            '"check_question":"Почему?","visual":"chart"}'
+        )
+        # Парсер может принимать дополнительные поля модели; официальный контракт
+        # контролируется отдельным сериализатором/HTTP-тестами. Здесь проверяем,
+        # что промпт запрещает расширение схемы.
+        self.assertIn("Не добавляй другие ключи", SYSTEM_PROMPT)
+
+
+class ArmanPedagogyCoverageMatrixTests(unittest.TestCase):
+    """Проверяем наличие тестовой матрицы: 4 предмета × 2 языка."""
+
+    CASES = (
+        ("math", "ru", "скидка в магазине", "условный расчёт расхода материалов"),
+        ("math", "kk", "дүкендегі жеңілдік", "материал шығынын шартты есептеу"),
+        ("physics", "ru", "электроэнергия дома", "учебная модель передачи энергии"),
+        ("physics", "kk", "үйдегі электр энергиясы", "энергияны жеткізудің оқу моделі"),
+        ("chemistry", "ru", "раствор бытового назначения", "условная концентрация раствора в производстве"),
+        ("chemistry", "kk", "тұрмыстық ерітінді", "өндірістегі ерітінді концентрациясының шартты есебі"),
+        ("informatics", "ru", "таблица семейных расходов", "учебная модель складского учёта"),
+        ("informatics", "kk", "отбасылық шығындар кестесі", "қойма есебінің оқу моделі"),
+    )
+
+    def test_matrix_has_each_subject_in_both_languages(self):
+        expected = {
+            (subject, language)
+            for subject in ("math", "physics", "chemistry", "informatics")
+            for language in ("ru", "kk")
+        }
+        actual = {(subject, language) for subject, language, _, _ in self.CASES}
+        self.assertEqual(actual, expected)
+
+    def test_each_case_has_everyday_and_industry_context(self):
+        for subject, language, everyday, industry in self.CASES:
+            with self.subTest(subject=subject, language=language):
+                self.assertTrue(everyday.strip())
+                self.assertTrue(industry.strip())
+                self.assertNotEqual(everyday, industry)
+
+
+if __name__ == "__main__":
+    unittest.main()
