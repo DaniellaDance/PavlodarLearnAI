@@ -109,6 +109,34 @@ class ArmanPedagogyPromptTests(unittest.TestCase):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase.lower(), self.standard.lower())
 
+    def test_physics_and_chemistry_include_environmental_protection(self):
+        for phrase in (
+            "экологическую роль физики", "солнечная и ветровая энергетика",
+            "химический анализ воды, воздуха и почвы", "очистка сточных вод",
+            "озонового слоя", "очистка дымовых газов",
+            "мониторинг PM2.5", "качество воды Иртыша",
+        ):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase.lower(), SYSTEM_PROMPT.lower())
+        for phrase in (
+            "Физика, химия и защита окружающей среды",
+            "озонового слоя", "низко-NOx горелки",
+            "каталитические нейтрализаторы", "качество воды Иртыша",
+            "потери тепла и электроэнергии", "экологические задачи",
+        ):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase.lower(), self.standard.lower())
+
+    def test_environmental_examples_require_evidence_and_safety(self):
+        for phrase in (
+            "не выдумывай экологические инциденты",
+            "синтетическом наборе данных",
+            "не проводить опасные эксперименты",
+            "не объявлять воду или воздух безопасными",
+        ):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase.lower(), self.standard.lower())
+
     def test_prompt_includes_pavlodar_factories_and_plants(self):
         for phrase in (
             "Павлодарской области", "Казахстанский электролизный завод",
