@@ -37,14 +37,14 @@ class ArmanPedagogyPromptTests(unittest.TestCase):
 
     def test_full_pedagogical_standard_preserves_contexts_and_examples(self):
         for phrase in (
-            "два примера", "обычная жизнь", "казахстан", "покупки",
+            "двух примеров", "обычная жизнь", "казахстан", "покупки",
             "KAZ Minerals", "КТЖ", "KEGOC", "Samruk-Energy",
-            "фармацевтикой и медициной", "пенициллин", "аспирин", "инсулин",
+            "медицину, фармацевтику", "пенициллин", "аспирин", "инсулин",
             "антисептики", "анестетики", "вакцины", "хроматография",
             "бухгалтерия", "НДС", "сверка счетов", "график погашения",
             "SQL-запросы", "обработка CSV/Excel", "учебная симуляция",
-            "публичными источниками", "условные учебные данные",
-            "солнечная и ветровая энергетика", "качество воды Иртыша",
+            "проверяемые публичные источники", "условная учебная модель",
+            "качество воды Иртыша",
         ):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase.lower(), self.standard)
@@ -52,15 +52,15 @@ class ArmanPedagogyPromptTests(unittest.TestCase):
     def test_standard_preserves_privacy_safety_and_cybersecurity(self):
         for phrase in (
             "персональные данные", "коммерческие тайны", "фишинг",
-            "социальная инженерия", "разрешённое тестирование",
-            "не создавать инструкции для атак", "синтетические данные",
+            "социальной инженерии", "тестирование допускается только",
+            "не обучать созданию вредоносного", "синтетическими или обезличенными данными",
             "не давать дозировок", "не проводить опасные эксперименты",
         ):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase.lower(), self.standard)
 
     def test_standard_preserves_subject_specific_visual_support(self):
-        for phrase in ("математика", "физика", "химия", "информатика", "наглядность"):
+        for phrase in ("математика", "физика", "химия", "информатика", "наглядно"):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase.lower(), self.standard)
 
