@@ -232,6 +232,7 @@ jobs:
           docker logs "$bench_id"
           docker cp "$bench_id:/srv/tutor/mode_benchmark.json" ./mode_benchmark.json
           docker cp "$bench_id:/srv/tutor/mode_benchmark.csv" ./mode_benchmark.csv
+          docker cp "$bench_id:/srv/tutor/mode_human_review.csv" ./mode_human_review.csv
           if [ "$status" != "0" ]; then
             echo "Stratified 200-call GGUF mode benchmark failed; partial reports were retained."
             exit "$status"
