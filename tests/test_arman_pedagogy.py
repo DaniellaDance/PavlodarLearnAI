@@ -296,7 +296,7 @@ class ArmanPedagogyCoverageMatrixTests(unittest.TestCase):
             "Практикум 1", "Практикум 7",
             "KK — жағдай", "Қорытынды тексеру сұрақтары",
             "фишинг", "қылмыстық жауапкершілік",
-            "синтетические данные", "жасанды деректер",
+            "синтетические записи", "жасанды деректер",
         ):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase.lower(), content.lower())
