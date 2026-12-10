@@ -60,6 +60,29 @@ class ArmanPedagogyPromptTests(unittest.TestCase):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase.lower(), SYSTEM_PROMPT.lower())
 
+    def test_chemistry_connects_topics_to_human_benefit_discoveries(self):
+        for phrase in (
+            "фармацевтикой и медициной", "пенициллина", "аспирина",
+            "инсулина", "антисептиков", "анестетиков", "вакцин",
+            "какая была человеческая проблема", "очистка",
+        ):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase.lower(), SYSTEM_PROMPT.lower())
+        for phrase in (
+            "Пенициллин", "Аспирин", "Инсулин", "хроматография",
+            "не давать дозировок", "устойчивости бактерий",
+        ):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase.lower(), self.standard.lower())
+
+    def test_chemistry_medical_history_is_science_education_not_medical_advice(self):
+        for phrase in (
+            "не давай медицинских рекомендаций", "дозировок",
+            "не выдумывай дату", "антибиотики действуют против бактерий",
+        ):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase.lower(), SYSTEM_PROMPT.lower())
+
     def test_prompt_includes_pavlodar_factories_and_plants(self):
         for phrase in (
             "Павлодарской области", "Казахстанский электролизный завод",
