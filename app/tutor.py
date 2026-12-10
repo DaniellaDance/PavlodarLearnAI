@@ -294,8 +294,19 @@ class LlamaCppBackend:
             # Qwen3.5 по умолчанию «думает» перед ответом; репетитору это не нужно
             "chat_template_kwargs": {"enable_thinking": False},
         })
-        resp.raise_for_status()
-        return resp.json()["choices"][0]["message"]["content"]
+        if not resp.ok:
+            # Preserve llama-server's diagnostic body; without it a 400 is opaque in CI.
+            detail = resp.text[:2000].replace("\\n", " ")
+            raise RuntimeError(
+                f"llama-server returned HTTP {resp.status_code}: {detail}"
+            )
+        try:
+            payload = resp.json()
+            return payload["choices"][0]["message"]["content"]
+        except (ValueError, KeyError, IndexError, TypeError) as exc:
+            raise RuntimeError(
+                f"llama-server returned an unexpected chat response: {resp.text[:2000]}"
+            ) from exc
 
 
 BACKENDS = {"rule": RuleBackend, "hf": HFBackend, "llamacpp": LlamaCppBackend}
