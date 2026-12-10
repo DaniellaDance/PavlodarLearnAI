@@ -92,4 +92,4 @@
 
 ## Артефакт полного прогона
 
-CSV и JSON с исходными ответами, а также таблица ручной оценки находятся в артефакте [pavlodar-learn-ai-full-benchmark](https://github.com/DaniellaDance/PavlodarLearnAI/actions/runs/48600477965).
+Исходные ответы и незаполненный шаблон построчной оценки находятся в артефакте [pavlodar-learn-ai-full-benchmark](https://github.com/DaniellaDance/PavlodarLearnAI/actions/runs/48600477965). Итоговые результаты проведённой здесь ручной проверки приведены в настоящем разделе отчёта.
