@@ -251,5 +251,42 @@ class ArmanPedagogyCoverageMatrixTests(unittest.TestCase):
                 self.assertNotEqual(everyday, industry)
 
 
+    def test_informatics_requires_ai_benefits_limits_and_fast_workflows(self):
+        for phrase in (
+            "Искусственный интеллект в информатике",
+            "плюсы", "ограничения", "SQL-запрос",
+            "проверить источники", "ускорение не означает гарантию",
+        ):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase.lower(), SYSTEM_PROMPT.lower())
+
+    def test_ai_ethics_privacy_and_human_responsibility_are_required(self):
+        for phrase in (
+            "Этика ИИ", "авторство", "предвзятость",
+            "человек сохраняет ответственность",
+            "пароли", "персональные данные", "утечки",
+        ):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase.lower(), SYSTEM_PROMPT.lower())
+
+    def test_cybercrime_teaching_is_defensive_and_explains_legal_consequences(self):
+        for phrase in (
+            "фишинг", "социальную инженерию",
+            "разрешённое тестирование безопасности",
+            "уголовную ответственность", "УК РК",
+            "не создавай инструкции", "изолированной среде",
+        ):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase.lower(), SYSTEM_PROMPT.lower())
+        for phrase in (
+            "Искусственный интеллект, цифровая этика и кибербезопасность",
+            "Персональные данные и информационная безопасность",
+            "Мошенники, хакеры и защита", "уголовная ответственность",
+            "синтетическими данными",
+        ):
+            with self.subSubTest(phrase=phrase) if hasattr(self, "subSubTest") else self.subTest(phrase=phrase):
+                self.assertIn(phrase.lower(), self.standard.lower())
+
+
 if __name__ == "__main__":
     unittest.main()
