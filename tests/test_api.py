@@ -62,6 +62,29 @@ class ApiIntegrationTests(unittest.TestCase):
         self.assertEqual(submitted_row["correct_answer"], "4")
         self.assertEqual(submitted_row["student_answer"], "5")
 
+    def test_check_endpoint_returns_boolean_without_reference_answer(self):
+        with patch.object(server, "load_training_rows", return_value=self.rows):
+            result = server.check_answer(server.DemoTutorRequest(
+                task_id=1, subject="math", language="ru", student_answer="5",
+                learning_mode="blitz"
+            ))
+        self.assertEqual(result, {"is_correct": False})
+        self.assertNotIn("correct_answer", result)
+
+    def test_demo_endpoint_passes_learning_mode_to_tutor(self):
+        expected = TutorAnswer(
+            "Проверь шаг.", ["Перечитай условие.", "Проверь вычисление."],
+            "Как проверить результат?"
+        )
+        with patch.object(server, "load_training_rows", return_value=self.rows), patch.object(
+            server.tutor, "answer", return_value=(expected, "{}")
+        ) as answer:
+            server.demo_answer(server.DemoTutorRequest(
+                task_id=1, subject="math", language="ru", student_answer="5",
+                learning_mode="lecture"
+            ))
+        self.assertEqual(answer.call_args.args[0]["learning_mode"], "lecture")
+
     def test_demo_endpoint_rejects_unknown_task(self):
         with patch.object(server, "load_training_rows", return_value=self.rows):
             with self.assertRaises(HTTPException) as error:

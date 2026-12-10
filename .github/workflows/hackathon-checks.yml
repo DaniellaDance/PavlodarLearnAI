@@ -225,14 +225,15 @@ jobs:
           fi
 
           bench_id=$(docker run -d --network "$network" --cpus=1 --memory=1g \
-            --entrypoint python3 pavlodar-learn-ai:ci -m bench.run_bench \
-            --url http://tutor:8000 --csv data/check.csv --strict)
+            --entrypoint python3 pavlodar-learn-ai:ci -m bench.evaluate_modes \
+            --url http://tutor:8000 --csv data/check.csv \
+            --json-out mode_benchmark.json --csv-out mode_benchmark.csv)
           status=$(docker wait "$bench_id")
           docker logs "$bench_id"
-          docker cp "$bench_id:/srv/tutor/BENCH_REPORT.md" ./BENCH_REPORT.md
-          docker cp "$bench_id:/srv/tutor/bench_results.json" ./bench_results.json
+          docker cp "$bench_id:/srv/tutor/mode_benchmark.json" ./mode_benchmark.json
+          docker cp "$bench_id:/srv/tutor/mode_benchmark.csv" ./mode_benchmark.csv
           if [ "$status" != "0" ]; then
-            echo "Full 100-row GGUF benchmark failed; report and raw results were retained."
+            echo "Stratified 200-call GGUF mode benchmark failed; partial reports were retained."
             exit "$status"
           fi
 
@@ -242,8 +243,8 @@ jobs:
         with:
           name: pavlodar-learn-ai-full-benchmark
           path: |
-            BENCH_REPORT.md
-            bench_results.json
+            mode_benchmark.json
+            mode_benchmark.csv
             arman_gguf_evaluation.json
             arman_human_review.csv
           if-no-files-found: warn

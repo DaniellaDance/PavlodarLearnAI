@@ -9,6 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from app.tutor import Tutor
+from app.leak import is_same_answer
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data" / "train.csv"
@@ -26,6 +27,7 @@ class TutorRequest(BaseModel):
     task: str = Field(min_length=1, max_length=4000)
     correct_answer: str
     student_answer: str = Field(min_length=1, max_length=500)
+    learning_mode: str = Field(default="blitz", pattern=r"^(blitz|lecture)$")
 
 
 class DemoTutorRequest(BaseModel):
@@ -33,6 +35,7 @@ class DemoTutorRequest(BaseModel):
     subject: str = Field(pattern=r"^(math|physics|chemistry|informatics)$")
     language: str = Field(pattern=r"^(ru|kk)$")
     student_answer: str = Field(min_length=1, max_length=500)
+    learning_mode: str = Field(default="blitz", pattern=r"^(blitz|lecture)$")
 
 
 def load_training_rows() -> list[dict]:
@@ -128,11 +131,27 @@ def demo_answer(req: DemoTutorRequest):
         "task": row["task"],
         "correct_answer": row["correct_answer"],
         "student_answer": req.student_answer,
+        "learning_mode": req.learning_mode,
     }
     parsed, _raw = tutor.answer(model_row)
     if parsed is None:
         raise HTTPException(status_code=503, detail="Не удалось сформировать корректный ответ. Повторите попытку.")
     return parsed.to_dict()
+
+ 
+@app.post("/api/check")
+def check_answer(req: DemoTutorRequest):
+    """Return only correctness; never expose the expected answer to the browser."""
+    row = next(
+        (item for item in load_training_rows()
+         if int(item["id"]) == req.task_id
+         and item["subject"] == req.subject
+         and item["language"] == req.language),
+        None,
+    )
+    if row is None:
+        raise HTTPException(status_code=404, detail="Задание не найдено.")
+    return {"is_correct": is_same_answer(req.student_answer, row["correct_answer"])}
 
 
 @app.post("/tutor")
