@@ -2,6 +2,13 @@
 # Запускает llama-server с моделью и HTTP-сервис репетитора на порту 8000.
 set -euo pipefail
 
+# CI contract smoke tests use the deterministic rule backend and must not
+# require downloading/loading the 800 MB model. The default Docker runtime
+# remains llama.cpp unless TUTOR_BACKEND=rule is explicitly selected.
+if [ "${TUTOR_BACKEND:-llamacpp}" = "rule" ]; then
+  exec python3 -m uvicorn app.server:app --host 0.0.0.0 --port 8000
+fi
+
 if [ ! -f "${MODEL_PATH}" ]; then
   if [ -n "${BASE_MODEL_PATH:-}" ] && [ -f "${BASE_MODEL_PATH}" ]; then
     echo "Нет ${MODEL_PATH} — запускаю базовую модель без дообучения (${BASE_MODEL_PATH})" >&2
