@@ -172,7 +172,7 @@ def remove_leaks(ans: TutorAnswer, row: dict) -> TutorAnswer:
 def guard_hcl_diprotic_mixup(ans: TutorAnswer, row: dict) -> TutorAnswer:
     """Не допускает переноса свойства H₂SO₄ на задачу о сильной одноосновной HCl."""
     task = row.get("task", "")
-    if row.get("subject") != "chemistry" or not re.search(r"\\bHCl\\b", task, re.I):
+    if row.get("subject") != "chemistry" or not re.search(r"\bHCl\b", task, re.I):
         return ans
     text = " ".join([ans.diagnosis, *ans.hint_steps, ans.check_question]).lower()
     wrong_acid_claims = (
