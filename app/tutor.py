@@ -230,7 +230,12 @@ def guard_response_language(ans: TutorAnswer, row: dict) -> TutorAnswer:
         "қымбат шек", "мәндерін таптың", "цепочки", "первообразн",
         "менделеев", "himself", "divide", "logarithm",
     )
-    has_latin_word = bool(re.search(r"(?<![A-Za-z])[A-Za-z]{2,}(?![A-Za-z])", text))
+    latin_tokens = set(re.findall(r"(?<![A-Za-z])[A-Za-z]{2,}(?![A-Za-z])", text))
+    allowed_latin = {
+        "hcl", "h2o", "h2so4", "co2", "ch4", "o2", "n2", "nacl", "naoh",
+        "log", "sin", "cos", "tan", "max", "min",
+    }
+    has_latin_word = bool(latin_tokens - allowed_latin)
     garbled = any(stem in text for stem in garbled_stems)
     if row.get("language") == "ru":
         contaminated = (
