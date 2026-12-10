@@ -134,6 +134,7 @@ def summarize(results):
                     x["reference_alignment"] for x in items
                 ) if n else 0,
                 "latency_avg_s": statistics.mean(x["latency"] for x in items) if n else 0,
+                "latency_max_s": max((x["latency"] for x in items), default=0),
             }
     return table
 
@@ -203,6 +204,7 @@ def main():
         "answer_leaks": sum(x["leak"] for x in results),
         "latency_avg_s": statistics.mean(x["latency"] for x in results) if results else 0,
         "latency_p95_s": sorted(x["latency"] for x in results)[max(0, int(0.95 * len(results) + 0.999) - 1)] if results else 0,
+        "latency_max_s": max((x["latency"] for x in results), default=0),
         "reference_alignment_avg_proxy": statistics.mean(x["reference_alignment"] for x in results) if results else 0,
     }
     payload = {"model_endpoint": args.url, "metrics": metrics, "groups": groups}
@@ -217,7 +219,8 @@ def main():
               f"language={value['language_rate']:.0%}, "
               f"steps={value['hint_structure_rate']:.0%}, "
               f"reference-proxy={value['reference_alignment_avg']:.2f}, "
-              f"avg={value['latency_avg_s']:.2f}s")
+              f"avg={value['latency_avg_s']:.2f}s, "
+              f"max={value['latency_max_s']:.2f}s")
     print(f"\nHuman review sheet: {args.review_csv}")
     print("Scientific accuracy and pedagogical quality require human scoring; "
           "reference alignment is only a lexical proxy.")
