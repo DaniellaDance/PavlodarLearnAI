@@ -112,6 +112,27 @@ def parse_answer(raw: str) -> TutorAnswer | None:
     return TutorAnswer(diagnosis.strip(), clean_hints, check_question.strip())
 
 
+def safe_fallback(row: dict) -> TutorAnswer:
+    """Локализованный безопасный ответ, если модель вернула неразбираемый JSON."""
+    if row.get("language") == "kk":
+        return TutorAnswer(
+            "Жауабыңда қате бар: шешу қадамдарын қайта тексер.",
+            [
+                "Есептің шартын және қолданған формуланы қайта оқы.",
+                "Әр түрлендіруді жеке тексеріп, өлшем бірліктеріне назар аудар.",
+            ],
+            "Қай қадамды басқа тәсілмен тексеруге болады?",
+        )
+    return TutorAnswer(
+        "В ответе есть ошибка: проверь последовательность решения.",
+        [
+            "Повторно прочитай условие и выбери подходящее правило или формулу.",
+            "Проверь каждое преобразование отдельно и следи за единицами измерения.",
+        ],
+        "Какой шаг можно проверить другим способом?",
+    )
+
+
 def remove_leaks(ans: TutorAnswer, row: dict) -> TutorAnswer:
     """Удаляет утечки и не допускает пустого ответа после защитной фильтрации."""
     if is_same_answer(row["student_answer"], row["correct_answer"]):
@@ -223,6 +244,9 @@ class LlamaCppBackend:
         resp = self.requests.post(self.url, timeout=60, json={
             "messages": build_messages(row, fewshot),
             "temperature": 0, "max_tokens": self.max_tokens,
+            # Ограничиваем формат на стороне llama-server, чтобы JSON не обрывался
+            # и не требовал восстановления из произвольного текста.
+            "response_format": {"type": "json_object"},
             # Qwen3.5 по умолчанию «думает» перед ответом; репетитору это не нужно
             "chat_template_kwargs": {"enable_thinking": False},
         })
@@ -244,6 +268,9 @@ class Tutor:
         """Возвращает (разобранный ответ или None, сырой текст модели)."""
         raw = self.backend.generate(row, self.fewshot)
         parsed = parse_answer(raw)
+        if parsed is None:
+            # Неразбираемый ответ модели не должен превращаться в пустой API-ответ.
+            return safe_fallback(row), raw
         if parsed is not None:
             parsed = remove_leaks(parsed, row)
             if (
