@@ -32,6 +32,7 @@ ENV TUTOR_BACKEND=llamacpp \
     LLAMA_THREADS=4 \
     LLAMA_CTX_SIZE=8192 \
     FEWSHOT_K=0 \
+    MAX_NEW_TOKENS=192 \
     BENCH_MODEL_PATH=/srv/tutor/models/model.gguf
 
 EXPOSE 8000
