@@ -51,18 +51,9 @@ def load_fewshot(path: Path | None = None, k: int = 2) -> list[dict]:
         for row in csv.DictReader(f):
             if row.get("ref_diagnosis") and row.get("is_correct", "false") == "false":
                 rows.append(row)
-    # Разнообразим примеры по предмету и языку: иначе первые строки CSV
-    # вытесняют химию и другие дисциплины из контекста модели.
-    picked, seen = [], set()
-    for row in rows:
-        key = (row.get("subject"), row.get("language"))
-        if key in seen:
-            continue
-        picked.append(row)
-        seen.add(key)
-        if len(picked) >= k:
-            break
-    return picked
+    # Загружаем библиотеку примеров целиком: подходящие примеры выбираются
+    # ниже по предмету, языку, теме и типу ошибки для каждого конкретного задания.
+    return rows
 
 
 def user_message(row: dict) -> str:
@@ -83,14 +74,17 @@ def reference_json(row: dict) -> str:
 
 def build_messages(row: dict, fewshot: list[dict]) -> list[dict]:
     messages = [{"role": "system", "content": SYSTEM_PROMPT}]
-    # Сначала показываем модели примеры того же предмета и языка.
+    # Retrieval по типу ошибки/теме важнее общей похожести предмета:
+    # это помогает не переносить, например, свойства H₂SO₄ на задачу про HCl.
     ordered = sorted(
         fewshot,
         key=lambda ex: (
+            ex.get("error_type") != row.get("error_type"),
+            ex.get("topic") != row.get("topic"),
             ex.get("subject") != row.get("subject"),
             ex.get("language") != row.get("language"),
         ),
-    )
+    )[:4]
     for ex in ordered:
         messages.append({"role": "user", "content": user_message(ex)})
         messages.append({"role": "assistant", "content": reference_json(ex)})
