@@ -186,14 +186,20 @@ def remove_leaks(ans: TutorAnswer, row: dict) -> TutorAnswer:
 
 
 def guard_response_language(ans: TutorAnswer, row: dict) -> TutorAnswer:
-    """Replace visibly mixed-language Russian output with a safe Russian fallback."""
-    if row.get("language") != "ru":
-        return ans
+    """Reject obvious cross-language contamination before returning tutor guidance."""
     text = " ".join([ans.diagnosis, *ans.hint_steps, ans.check_question]).lower()
-    # These letters are specific to Kazakh Cyrillic and should not appear in Russian prose.
-    if any(char in text for char in "әғқңөұүһі"):
-        return safe_fallback(row)
-    return ans
+    words = set(re.findall(r"[a-zа-яёәғқңөұүһі]+", text))
+    kazakh_letters = "әғқңөұүһі"
+    if row.get("language") == "ru":
+        kazakh_only_words = {"дұрыс", "қате", "жауап", "тапсырма", "оқушы", "тексер"}
+        contaminated = any(char in text for char in kazakh_letters) or bool(words & kazakh_only_words)
+    elif row.get("language") == "kk":
+        russian_only_words = {"ответ", "ошибка", "проверь", "условие", "задача", "ученик", "правильный"}
+        has_cyrillic = any("\\u0400" <= char <= "\\u04ff" for char in text)
+        contaminated = not has_cyrillic or bool(words & russian_only_words)
+    else:
+        contaminated = True
+    return safe_fallback(row) if contaminated else ans
 
 
 def guard_hcl_diprotic_mixup(ans: TutorAnswer, row: dict) -> TutorAnswer:
