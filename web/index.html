@@ -44,7 +44,11 @@
       </aside>
     </section>
 
-    <section class="workspace" aria-labelledby="taskTitle">
+    <nav class="workspace-tabs" aria-label="Разделы обучения">
+      <button type="button" class="tab-button active" id="tutorTab" aria-selected="true">Репетитор</button>
+      <button type="button" class="tab-button" id="examplesTab" aria-selected="false">Примеры</button>
+    </nav>
+    <section class="workspace" id="tutorPanel" aria-labelledby="taskTitle">
       <div class="section-heading">
         <div><p class="eyebrow">ТВОЯ УЧЕБНАЯ СЕССИЯ</p><h2 id="taskTitle">Разберём задание</h2></div>
         <span class="offline-tag"><span class="status-dot"></span> Офлайн-режим</span>
@@ -79,6 +83,12 @@
       <div id="result" class="result" aria-live="polite"></div>
     </section>
 
+    <section class="workspace examples-panel" id="examplesPanel" hidden aria-labelledby="examplesTitle">
+      <div class="section-heading"><div><p class="eyebrow">БИБЛИОТЕКА РАЗБОРОВ</p><h2 id="examplesTitle">Примеры объяснений ARMAN</h2></div></div>
+      <p id="examplesIntro">Посмотри, как репетитор разбирает типичные ошибки. Эти примеры показываются отдельно и не добавляются в запрос к модели.</p>
+      <div class="examples-controls"><label for="examplesSubject" id="examplesSubjectLabel">Предмет</label><select id="examplesSubject"><option value="math">Математика</option><option value="physics">Физика</option><option value="chemistry">Химия</option><option value="informatics">Информатика</option></select></div>
+      <div id="examplesList" class="examples-list" aria-live="polite"></div>
+    </section>
     <section class="bottom-row">
       <div class="info">
         <div class="info-icon" aria-hidden="true">✦</div>
