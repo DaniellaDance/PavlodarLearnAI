@@ -185,6 +185,17 @@ def remove_leaks(ans: TutorAnswer, row: dict) -> TutorAnswer:
     return TutorAnswer(diagnosis, hints, check)
 
 
+def guard_response_language(ans: TutorAnswer, row: dict) -> TutorAnswer:
+    """Replace visibly mixed-language Russian output with a safe Russian fallback."""
+    if row.get("language") != "ru":
+        return ans
+    text = " ".join([ans.diagnosis, *ans.hint_steps, ans.check_question]).lower()
+    # These letters are specific to Kazakh Cyrillic and should not appear in Russian prose.
+    if any(char in text for char in "әғқңөұүһі"):
+        return safe_fallback(row)
+    return ans
+
+
 def guard_hcl_diprotic_mixup(ans: TutorAnswer, row: dict) -> TutorAnswer:
     """Не допускает переноса свойства H₂SO₄ на задачу о сильной одноосновной HCl."""
     task = row.get("task", "")
@@ -340,6 +351,7 @@ class Tutor:
             return safe_fallback(row), raw
         if parsed is not None:
             parsed = remove_leaks(parsed, row)
+            parsed = guard_response_language(parsed, row)
             parsed = guard_hcl_diprotic_mixup(parsed, row)
             if (
                 not parsed.diagnosis or not parsed.check_question
