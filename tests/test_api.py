@@ -33,9 +33,9 @@ class ApiIntegrationTests(unittest.TestCase):
 
         csv_data = (
             "id,subject,language,task,correct_answer,student_answer,is_correct,level,topic,"
-            "ref_diagnosis,ref_hints,ref_check\\n"
+            "ref_diagnosis,ref_hints,ref_check\n"
             '1,math,ru,"2 + 2",4,5,false,школа,сложение,'
-            '"Проверь сложение.","Сложи единицы | Проверь десятки","Как проверить сумму?"\\n'
+            '"Проверь сложение.","Сложи единицы | Проверь десятки","Как проверить сумму?"\n'
         )
         with tempfile.TemporaryDirectory() as directory:
             csv_path = Path(directory) / "examples.csv"
