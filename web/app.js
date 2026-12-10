@@ -10,6 +10,7 @@
 
   var copy = {
     ru: {
+      audienceDescription:"Интеллектуальная образовательная платформа для выпускников школ и студентов вузов Казахстана. Подготовка к ЕНТ и освоение математики, физики, химии и информатики с AI-наставником ARMAN. Обучение на казахском и русском языках, в том числе без подключения к интернету.",
       subtitle:"Учимся самостоятельно — даже без интернета",
       title:"Разберём задание", subject:"Предмет", chooseSubject:"Выбери предмет",
       chooseTask:"Выбери задание", task:"Условие задания", answer:"Твой ответ",
@@ -21,6 +22,7 @@
       aboutText:"Выбери подготовленное задание и введи свой ответ. Репетитор объяснит ошибку и даст подсказки, не раскрывая правильный ответ."
     },
     kk: {
+      audienceDescription:"Қазақстан мектеп түлектері мен жоғары оқу орындары студенттеріне арналған интеллектуалды білім беру платформасы. ARMAN AI-тәлімгерімен ҰБТ-ға дайындық және математика, физика, химия мен информатиканы меңгеру. Қазақ және орыс тілдерінде, интернетсіз де оқуға болады.",
       subtitle:"Интернетсіз де өз бетіңізше оқыңыз",
       title:"Тапсырманы бірге талдайық", subject:"Пән", chooseSubject:"Пәнді таңда",
       chooseTask:"Тапсырманы таңда", task:"Тапсырма шарты", answer:"Сенің жауабың",
@@ -71,6 +73,7 @@
 
   function setLanguageText() {
     var c = copy[language.value];
+    document.getElementById("audienceDescription").textContent = c.audienceDescription;
     document.getElementById("subtitle").textContent = c.subtitle;
     document.getElementById("taskTitle").textContent = c.title;
     document.getElementById("subjectLabel").textContent = c.subject;
