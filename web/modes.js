@@ -122,6 +122,7 @@
       })
       .then(function(response){
         var data=response.guidance, correct=response.correct===true;
+        result.classList.add("response");
         result.textContent=[data.diagnosis].concat(data.hint_steps||[],[data.check_question]).filter(Boolean).join("\n\n");
         if(correct){
           result.textContent=(language.value==="kk"?"Дұрыс!\n\n":"Верно!\n\n")+result.textContent;
