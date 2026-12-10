@@ -29,9 +29,10 @@ class HackathonTutorTests(unittest.TestCase):
     def test_wrong_answer_is_filtered(self):
         row = {"student_answer": "5", "correct_answer": "6", "task": "2 + 4"}
         cleaned = remove_leaks(TutorAnswer("Ответ 6.", ["Проверь число 6."], "Что равно 6?"), row)
-        self.assertEqual(cleaned.diagnosis, "")
-        self.assertEqual(cleaned.hint_steps, [])
-        self.assertEqual(cleaned.check_question, "")
+        self.assertTrue(cleaned.diagnosis)
+        self.assertEqual(len(cleaned.hint_steps), 2)
+        self.assertTrue(cleaned.check_question)
+        self.assertFalse(leaks_answer(cleaned.text(), "6", "2 + 4"))
 
     def test_fewshot_contains_both_languages(self):
         tutor = Tutor(backend="rule", fewshot_k=2)
