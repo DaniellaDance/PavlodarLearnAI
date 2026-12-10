@@ -178,6 +178,8 @@ def guard_hcl_diprotic_mixup(ans: TutorAnswer, row: dict) -> TutorAnswer:
     wrong_acid_claims = (
         "h₂so₄", "h2so4", "серная кислота", "күкірт қышқылы",
         "двухоснов", "екі негізді", "два иона h⁺", "екі h⁺",
+        "hcl даёт два", "hcl дает два", "hcl отдаёт два", "hcl отдает два",
+        "hcl gives two", "hcl екі", "соляная кислота двухоснов", "тұз қышқылы екі негізді",
     )
     if not any(term in text for term in wrong_acid_claims):
         return ans
