@@ -37,6 +37,17 @@ class LearningModeTests(unittest.TestCase):
         self.assertEqual(guarded.to_dict(), safe_fallback(row).to_dict())
         self.assertNotIn("і", guarded.text().lower())
 
+    def test_kazakh_response_with_russian_words_uses_kazakh_fallback(self):
+        row = {"language":"kk","subject":"math","task":"2 + 2","correct_answer":"4","student_answer":"5"}
+        mixed = TutorAnswer(
+            "Жауабың қате: проверь решение.",
+            ["Есептің шартын қайта оқы.", "Проверь каждый шаг."],
+            "Қай қадамда ошибка бар?"
+        )
+        guarded = guard_response_language(mixed, row)
+        self.assertEqual(guarded.to_dict(), safe_fallback(row).to_dict())
+        self.assertIn("Жауабыңда қате бар", guarded.diagnosis)
+
     def test_full_100_item_two_mode_contract_matrix(self):
         rows = [r for r in load_training_rows() if r.get("task") and r.get("correct_answer")]
         self.assertGreaterEqual(len(rows), 100)
