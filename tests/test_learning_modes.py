@@ -38,6 +38,14 @@ class LearningModeTests(unittest.TestCase):
         self.assertEqual(guarded.to_dict(), safe_fallback(row).to_dict())
         self.assertNotIn("і", guarded.text().lower())
 
+    def test_safe_fallback_does_not_call_correct_answer_wrong(self):
+        ru = safe_fallback({"language":"ru","subject":"math","task":"2+2",
+                            "correct_answer":"4","student_answer":"4"})
+        kk = safe_fallback({"language":"kk","subject":"math","task":"2+2",
+                            "correct_answer":"4","student_answer":"4"})
+        self.assertEqual(ru.diagnosis, "Ответ верный.")
+        self.assertEqual(kk.diagnosis, "Жауабың дұрыс.")
+
     def test_kazakh_response_with_russian_words_uses_kazakh_fallback(self):
         row = {"language":"kk","subject":"math","task":"2 + 2","correct_answer":"4","student_answer":"5"}
         mixed = TutorAnswer(
