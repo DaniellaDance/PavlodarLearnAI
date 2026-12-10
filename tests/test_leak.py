@@ -23,6 +23,13 @@ class AnswerLeakTests(unittest.TestCase):
     def test_detects_interval_endpoint(self):
         self.assertTrue(leaks_answer("Верхняя граница — 28.", "(−4; 28)", "Решите неравенство."))
 
+    def test_does_not_flag_repeated_domain_boundary_as_full_interval_leak(self):
+        self.assertFalse(leaks_answer(
+            "ОДЗ: аргумент больше нуля; при основании меньше 1 логарифм убывает.",
+            "(1; 17)",
+            "Решите неравенство: log₀,₅(x − 1) > −4.",
+        ))
+
     def test_detects_all_components_even_if_they_appear_in_task(self):
         self.assertTrue(leaks_answer(
             "Корни уравнения — 4 и 9.",
