@@ -255,7 +255,7 @@ class ArmanPedagogyCoverageMatrixTests(unittest.TestCase):
         for phrase in (
             "Искусственный интеллект в информатике",
             "плюсы", "ограничения", "SQL-запрос",
-            "проверить источники", "ускорение не означает гарантию",
+            "проверить источники", "ускорение не означает гарантированную точность",
         ):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase.lower(), SYSTEM_PROMPT.lower())
@@ -273,7 +273,7 @@ class ArmanPedagogyCoverageMatrixTests(unittest.TestCase):
         for phrase in (
             "фишинг", "социальную инженерию",
             "разрешённое тестирование безопасности",
-            "уголовную ответственность", "УК РК",
+            "уголовную ответственность", "Уголовный кодекс РК",
             "не создавай инструкции", "изолированной среде",
         ):
             with self.subTest(phrase=phrase):
@@ -282,7 +282,7 @@ class ArmanPedagogyCoverageMatrixTests(unittest.TestCase):
             "Искусственный интеллект, цифровая этика и кибербезопасность",
             "Персональные данные и информационная безопасность",
             "Мошенники, хакеры и защита", "уголовная ответственность",
-            "синтетическими данными",
+            "синтетических данных",
         ):
             with self.subSubTest(phrase=phrase) if hasattr(self, "subSubTest") else self.subTest(phrase=phrase):
                 self.assertIn(phrase.lower(), self.standard.lower())
