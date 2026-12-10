@@ -133,8 +133,18 @@ def parse_answer(raw: str) -> TutorAnswer | None:
 
 
 def safe_fallback(row: dict) -> TutorAnswer:
-    """Локализованный безопасный ответ, если модель вернула неразбираемый JSON."""
+    """Localized safe response when model output is malformed or language-contaminated."""
+    correct = is_same_answer(row["student_answer"], row["correct_answer"])
     if row.get("language") == "kk":
+        if correct:
+            return TutorAnswer(
+                "Жауабың дұрыс.",
+                [
+                    "Шешу жолындағы негізгі формуланы немесе ережені түсіндір.",
+                    "Нәтижені басқа тәсілмен тексеріп көр.",
+                ],
+                "Қолданған әдісіңді тағы қандай есепте пайдалануға болады?",
+            )
         return TutorAnswer(
             "Жауабыңда қате бар: шешу қадамдарын қайта тексер.",
             [
@@ -142,6 +152,15 @@ def safe_fallback(row: dict) -> TutorAnswer:
                 "Әр түрлендіруді жеке тексеріп, өлшем бірліктеріне назар аудар.",
             ],
             "Қай қадамды басқа тәсілмен тексеруге болады?",
+        )
+    if correct:
+        return TutorAnswer(
+            "Ответ верный.",
+            [
+                "Кратко объясни, какое правило или формула помогли получить результат.",
+                "Проверь решение другим способом.",
+            ],
+            "В какой ещё задаче можно применить этот способ?",
         )
     return TutorAnswer(
         "В ответе есть ошибка: проверь последовательность решения.",
@@ -151,7 +170,6 @@ def safe_fallback(row: dict) -> TutorAnswer:
         ],
         "Какой шаг можно проверить другим способом?",
     )
-
 
 def remove_leaks(ans: TutorAnswer, row: dict) -> TutorAnswer:
     """Удаляет утечки и не допускает пустого ответа после защитной фильтрации."""
@@ -183,6 +201,63 @@ def remove_leaks(ans: TutorAnswer, row: dict) -> TutorAnswer:
             "Какой шаг можно проверить другим способом?",
         )
     return TutorAnswer(diagnosis, hints, check)
+
+
+def guard_response_language(ans: TutorAnswer, row: dict) -> TutorAnswer:
+    """Reject mixed-language, malformed-script and visibly garbled tutor text."""
+    text = " ".join([ans.diagnosis, *ans.hint_steps, ans.check_question]).lower()
+    words = set(re.findall(r"[a-zа-яёәғқңөұүһі]+", text))
+    letters = [char for char in text if char.isalpha()]
+    cyrillic_ratio = (
+        sum("\u0400" <= char <= "\u04ff" for char in letters) / len(letters)
+        if letters else 0.0
+    )
+    kazakh_letters = "әғқңөұүһі"
+    # Stem checks catch inflected Russian words (e.g. "проверь", "распределённая")
+    # that an exact-word list misses in Kazakh responses.
+    russian_stems = (
+        "ответ", "ошиб", "проверь", "провер", "услов", "задач", "ученик",
+        "правиль", "найд", "подстав", "вычисл", "формул", "получ", "раздел",
+        "умнож", "температур", "количеств", "значен", "решен",
+    )
+    kazakh_stems = (
+        "дұрыс", "қате", "жауап", "тапсыр", "оқуш", "тексер", "есепт",
+        "шарт", "көбейт", "бөл", "таб", "мән", "теңдеу",
+    )
+    # These are common signs of code-switching or corrupted generations in this model.
+    garbled_stems = (
+        "распредел", "итерац", "распределён", "распределен", "значуат",
+        "қымбат шек", "мәндерін таптың", "цепочки", "первообразн",
+        "менделеев", "himself", "divide", "logarithm", "фактіқ",
+        "жоғай тұр", "жоғарғы көш", "жұқалық көрсеткіші",
+        "біреуінеді", "жұмылады", "итерациялау", "сколько бы масса",
+        "вынос мыслительного", "кинетическая часть",
+    )
+    latin_tokens = set(re.findall(r"(?<![A-Za-z])[A-Za-z]{2,}(?![A-Za-z])", text))
+    allowed_latin = {
+        "hcl", "h2o", "h2so4", "co2", "ch4", "o2", "n2", "nacl", "naoh",
+        "log", "sin", "cos", "tan", "max", "min",
+    }
+    has_latin_word = bool(latin_tokens - allowed_latin)
+    garbled = any(stem in text for stem in garbled_stems)
+    if row.get("language") == "ru":
+        contaminated = (
+            cyrillic_ratio < 0.55
+            or any(char in text for char in kazakh_letters)
+            or any(stem in text for stem in kazakh_stems)
+            or has_latin_word
+            or garbled
+        )
+    elif row.get("language") == "kk":
+        contaminated = (
+            cyrillic_ratio < 0.60
+            or any(stem in text for stem in russian_stems)
+            or has_latin_word
+            or garbled
+        )
+    else:
+        contaminated = True
+    return safe_fallback(row) if contaminated else ans
 
 
 def guard_hcl_diprotic_mixup(ans: TutorAnswer, row: dict) -> TutorAnswer:
@@ -340,6 +415,7 @@ class Tutor:
             return safe_fallback(row), raw
         if parsed is not None:
             parsed = remove_leaks(parsed, row)
+            parsed = guard_response_language(parsed, row)
             parsed = guard_hcl_diprotic_mixup(parsed, row)
             if (
                 not parsed.diagnosis or not parsed.check_question

@@ -11,7 +11,7 @@
   var answer = document.getElementById("answer");
   var result = document.getElementById("result");
   var button = document.getElementById("check");
-  var seconds = 60, interval = null, startedAt = 0, completed = {};
+  var interval = null, startedAt = 0, completed = {};
   var stats = { correct: 0, errors: 0, attempted: 0 };
   var key = "pavlodar-learn-ai-progress-v1";
   var labels = {
@@ -92,13 +92,14 @@
   function syncTask() {
     var option = picker.options[picker.selectedIndex];
     if (!option || !picker.value) { stopTimer(); return; }
+    render();
     if (completed[picker.value]) { result.textContent = labels[language.value].saved; }
     else { result.textContent = ""; startTimer(); }
   }
   function changeMode() { stopTimer(); stats = load(); completed = stats.completed || {}; render(); syncTask(); }
   mode.addEventListener("change", changeMode);
-  subject.addEventListener("change", function () { stats = load(); completed = stats.completed || {}; render(); });
-  language.addEventListener("change", function () { render(); });
+  subject.addEventListener("change", function () { stopTimer(); stats = load(); completed = stats.completed || {}; render(); });
+  language.addEventListener("change", function () { stopTimer(); stats = load(); completed = stats.completed || {}; render(); });
   picker.addEventListener("change", syncTask);
   document.addEventListener("click", function (event) {
     if (event.target !== button) return;
@@ -116,11 +117,21 @@
     result.textContent = language.value === "kk" ? "ARMAN жауапты талдауда…" : "ARMAN анализирует ответ…";
     var payload = {task_id:Number(picker.value),subject:subject.value,language:language.value,
       student_answer:answer.value,learning_mode:mode.value};
+    var requestContext = {
+      task_id: picker.value, subject: subject.value, language: language.value, mode: mode.value
+    };
+    function isSameSession() {
+      return picker.value === requestContext.task_id &&
+        subject.value === requestContext.subject &&
+        language.value === requestContext.language &&
+        mode.value === requestContext.mode;
+    }
     postJSON("/api/tutor",payload)
       .then(function(data){
         return postJSON("/api/check",payload).then(function(check){return {guidance:data,correct:check.is_correct};});
       })
       .then(function(response){
+        if (!isSameSession() || completed[requestContext.task_id]) { return; }
         var data=response.guidance, correct=response.correct===true;
         result.classList.add("response");
         result.textContent=[data.diagnosis].concat(data.hint_steps||[],[data.check_question]).filter(Boolean).join("\n\n");
