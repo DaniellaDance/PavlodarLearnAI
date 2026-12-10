@@ -135,10 +135,22 @@ def demo_answer(req: DemoTutorRequest):
     parsed, _raw = tutor.answer(model_row)
     if parsed is None:
         raise HTTPException(status_code=503, detail="Не удалось сформировать корректный ответ. Повторите попытку.")
-    result = parsed.to_dict()
-    # Expose only a boolean outcome, never the expected answer itself.
-    result["is_correct"] = is_same_answer(req.student_answer, row["correct_answer"])
-    return result
+    return parsed.to_dict()
+
+ 
+@app.post("/api/check")
+def check_answer(req: DemoTutorRequest):
+    """Return only correctness; never expose the expected answer to the browser."""
+    row = next(
+        (item for item in load_training_rows()
+         if int(item["id"]) == req.task_id
+         and item["subject"] == req.subject
+         and item["language"] == req.language),
+        None,
+    )
+    if row is None:
+        raise HTTPException(status_code=404, detail="Задание не найдено.")
+    return {"is_correct": is_same_answer(req.student_answer, row["correct_answer"])}
 
 
 @app.post("/tutor")
