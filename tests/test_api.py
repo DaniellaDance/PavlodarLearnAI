@@ -28,26 +28,20 @@ class ApiIntegrationTests(unittest.TestCase):
         self.assertNotIn("correct_answer", result[0])
 
     def test_examples_endpoint_does_not_expose_correct_answer(self):
-        from unittest.mock import mock_open
+        import tempfile
+        from pathlib import Path
 
         csv_data = (
             "id,subject,language,task,correct_answer,student_answer,is_correct,level,topic,"
             "ref_diagnosis,ref_hints,ref_check\\n"
-            "1,math,ru,2 + 2,4,5,false,школа,сложение,"
-            "Проверь сложение.,Сложи единицы | Проверь десятки,Как проверить сумму?\\n"
+            '1,math,ru,"2 + 2",4,5,false,школа,сложение,'
+            '"Проверь сложение.","Сложи единицы | Проверь десятки","Как проверить сумму?"\\n'
         )
-
-        class FakeData:
-            @staticmethod
-            def is_file():
-                return True
-
-            @staticmethod
-            def open(*args, **kwargs):
-                return mock_open(read_data=csv_data)()
-
-        with patch.object(server, "DATA", FakeData):
-            result = server.examples("math", "ru")
+        with tempfile.TemporaryDirectory() as directory:
+            csv_path = Path(directory) / "examples.csv"
+            csv_path.write_text(csv_data, encoding="utf-8")
+            with patch.object(server, "DATA", csv_path):
+                result = server.examples("math", "ru")
         self.assertEqual(len(result), 1)
         self.assertNotIn("correct_answer", result[0])
         self.assertEqual(result[0]["hint_steps"], ["Сложи единицы", "Проверь десятки"])
