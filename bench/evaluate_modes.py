@@ -50,6 +50,7 @@ def main() -> None:
     parser.add_argument("--timeout", type=int, default=90)
     parser.add_argument("--json-out", default="mode_benchmark.json")
     parser.add_argument("--csv-out", default="mode_benchmark.csv")
+    parser.add_argument("--review-csv", default="mode_human_review.csv")
     args = parser.parse_args()
 
     with Path(args.csv).open(encoding="utf-8-sig", newline="") as handle:
@@ -179,6 +180,42 @@ def main() -> None:
         writer.writeheader()
         writer.writerows(table)
 
+    source_by_id = {row["id"]: row for row in rows}
+    review_fields = [
+        "id", "mode", "subject", "language", "level", "topic", "task",
+        "student_answer", "correct_answer_for_reviewer_only", "diagnosis",
+        "hint_steps", "check_question", "automated_language_ok",
+        "automated_answer_leak", "scientific_accuracy_1_to_5",
+        "language_quality_1_to_5", "diagnosis_quality_1_to_5",
+        "hint_quality_1_to_5", "mode_fit_1_to_5",
+        "answer_not_revealed_1_to_5", "reviewer_notes",
+    ]
+    with Path(args.review_csv).open("w", encoding="utf-8-sig", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=review_fields)
+        writer.writeheader()
+        for item in results:
+            source = source_by_id[item["id"]]
+            writer.writerow({
+                "id": item["id"], "mode": item["mode"],
+                "subject": item["subject"], "language": item["language"],
+                "level": source.get("level", ""), "topic": source.get("topic", ""),
+                "task": source.get("task", ""),
+                "student_answer": source.get("student_answer", ""),
+                "correct_answer_for_reviewer_only": source.get("correct_answer", ""),
+                "diagnosis": item["diagnosis"],
+                "hint_steps": " | ".join(item["hint_steps"]),
+                "check_question": item["check_question"],
+                "automated_language_ok": item["language_ok"],
+                "automated_answer_leak": item["answer_leak"],
+                "scientific_accuracy_1_to_5": "",
+                "language_quality_1_to_5": "",
+                "diagnosis_quality_1_to_5": "",
+                "hint_quality_1_to_5": "",
+                "mode_fit_1_to_5": "",
+                "answer_not_revealed_1_to_5": "",
+                "reviewer_notes": "",
+            })
+
     print("\n=== MODE / SUBJECT / LANGUAGE / ANSWER-TYPE BENCHMARK ===")
     print("mode,subject,language,answer_type,n,avg_s,p50_s,p95_s,max_s,json,lang,leaks,errors")
     for row in table:
@@ -206,7 +243,7 @@ def main() -> None:
             )
     if failures:
         raise SystemExit("MODE BENCHMARK FAILED: " + "; ".join(failures))
-    print(f"Saved {args.json_out} and {args.csv_out}")
+    print(f"Saved {args.json_out}, {args.csv_out}, and {args.review_csv}")
 
 
 if __name__ == "__main__":
