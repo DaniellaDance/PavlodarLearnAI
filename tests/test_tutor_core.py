@@ -1,7 +1,7 @@
 import json
 import unittest
 
-from app.tutor import parse_answer, reference_json
+from app.tutor import TutorAnswer, guard_hcl_diprotic_mixup, parse_answer, reference_json
 
 
 class TutorContractTests(unittest.TestCase):
@@ -33,6 +33,35 @@ class TutorContractTests(unittest.TestCase):
             "diagnosis": "", "hint_steps": ["Шаг 1", "Шаг 2"],
             "check_question": "Как проверить?"
         })))
+
+    def test_hcl_output_cannot_inherit_sulfuric_acid_chemistry_ru(self):
+        row = {"subject": "chemistry", "language": "ru",
+               "task": "Раствор HCl разбавили водой в 100 раз."}
+        bad = TutorAnswer("Серная кислота двухосновная.",
+                          ["H₂SO₄ даёт два иона H⁺.", "Найди pH."],
+                          "Сколько ионов даёт H₂SO₄?")
+        safe = guard_hcl_diprotic_mixup(bad, row)
+        self.assertIn("разбавление", safe.diagnosis)
+        self.assertNotIn("H₂SO₄", " ".join([safe.diagnosis, *safe.hint_steps, safe.check_question]))
+        self.assertEqual(len(safe.hint_steps), 3)
+
+    def test_hcl_output_cannot_inherit_sulfuric_acid_chemistry_kk(self):
+        row = {"subject": "chemistry", "language": "kk",
+               "task": "HCl ерітіндісін 10 есе сұйылтты."}
+        bad = TutorAnswer("Күкірт қышқылы екі негізді.",
+                          ["H₂SO₄ екі H⁺ береді.", "pH тап."],
+                          "Қанша H⁺?")
+        safe = guard_hcl_diprotic_mixup(bad, row)
+        self.assertIn("сұйылтуды", safe.diagnosis)
+        self.assertNotIn("H₂SO₄", " ".join([safe.diagnosis, *safe.hint_steps, safe.check_question]))
+
+    def test_hcl_guard_does_not_rewrite_correct_hcl_explanation(self):
+        row = {"subject": "chemistry", "language": "ru",
+               "task": "Найдите pH раствора HCl."}
+        good = TutorAnswer("Проверь концентрацию H⁺.",
+                           ["Найди концентрацию.", "Примени формулу pH."],
+                           "Как меняется pH?")
+        self.assertIs(guard_hcl_diprotic_mixup(good, row), good)
 
     def test_reference_training_target_is_capped_at_four_steps(self):
         row = {
