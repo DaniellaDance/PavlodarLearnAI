@@ -2,7 +2,7 @@ name: Cross-platform browser compatibility
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'hackathon/**']
   pull_request:
   workflow_dispatch:
 
