@@ -29,7 +29,7 @@ def language_ok(text: str, language: str) -> bool:
     letters = [char for char in text if char.isalpha()]
     if not letters:
         return False
-    cyrillic_ratio = sum("\\u0400" <= char <= "\\u04ff" for char in letters) / len(letters)
+    cyrillic_ratio = sum("\u0400" <= char <= "\u04ff" for char in letters) / len(letters)
     kazakh_specific = any(char in "әғқңөұүһіӘҒҚҢӨҰҮҺІ" for char in text)
     if language == "kk":
         return cyrillic_ratio >= 0.45 and kazakh_specific
