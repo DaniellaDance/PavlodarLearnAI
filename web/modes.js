@@ -48,6 +48,30 @@
     timerLabel.hidden = mode.value !== "blitz";
     description.textContent = labels[language.value][mode.value];
   }
+  function postJSON(url, payload) {
+    if (typeof window.fetch === "function") {
+      return window.fetch(url, {method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify(payload)}).then(function(response) {
+          return response.json().then(function(data) {
+            if (!response.ok) throw new Error(data.detail || "Ошибка запроса");
+            return data;
+          });
+        });
+    }
+    return new Promise(function(resolve,reject) {
+      var xhr = new XMLHttpRequest();
+      xhr.open("POST",url,true); xhr.setRequestHeader("Content-Type","application/json");
+      xhr.onload = function() {
+        var data;
+        try { data=JSON.parse(xhr.responseText || "{}"); }
+        catch (_) { reject(new Error("Некорректный ответ сервера")); return; }
+        if (xhr.status < 200 || xhr.status >= 300) reject(new Error(data.detail || "Ошибка запроса"));
+        else resolve(data);
+      };
+      xhr.onerror=function(){reject(new Error("Нет соединения с локальным сервером"));};
+      xhr.send(JSON.stringify(payload));
+    });
+  }
   function stopTimer() { if (interval) window.clearInterval(interval); interval = null; }
   function startTimer() {
     stopTimer(); if (mode.value !== "blitz") { timerLabel.textContent = "—"; return; }
@@ -90,26 +114,25 @@
     }
     button.disabled = true;
     result.textContent = language.value === "kk" ? "ARMAN жауапты талдауда…" : "ARMAN анализирует ответ…";
-    fetch("/api/tutor", {method:"POST",headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({task_id:Number(picker.value),subject:subject.value,language:language.value,
-        student_answer:answer.value,learning_mode:mode.value})})
-      .then(function(r){return r.json().then(function(data){if(!r.ok) throw new Error(data.detail || "API error");return data;});})
+    var payload = {task_id:Number(picker.value),subject:subject.value,language:language.value,
+      student_answer:answer.value,learning_mode:mode.value};
+    postJSON("/api/tutor",payload)
       .then(function(data){
-        return fetch("/api/check", {method:"POST",headers:{"Content-Type":"application/json"},
-          body:JSON.stringify({task_id:Number(picker.value),subject:subject.value,
-            language:language.value,student_answer:answer.value})})
-          .then(function(r){if(!r.ok) throw new Error("Не удалось проверить результат");return r.json();})
-          .then(function(check){return {guidance:data,correct:check.is_correct};});
+        return postJSON("/api/check",payload).then(function(check){return {guidance:data,correct:check.is_correct};});
       })
-      .then(function(payload){
-        var data = payload.guidance, correct = payload.correct === true;
-        result.textContent = [data.diagnosis].concat(data.hint_steps || [], [data.check_question]).filter(Boolean).join("\n\n");
-        if (correct) result.textContent = (language.value === "kk" ? "Дұрыс!\n\n" : "Верно!\n\n") + result.textContent;
-        if (mode.value === "blitz" || correct) {
-          stats.attempted++;
-          if (correct) stats.correct++; else stats.errors++;
-          completed[picker.value] = correct ? "correct" : "review";
+      .then(function(response){
+        var data=response.guidance, correct=response.correct===true;
+        result.textContent=[data.diagnosis].concat(data.hint_steps||[],[data.check_question]).filter(Boolean).join("\n\n");
+        if(correct){
+          result.textContent=(language.value==="kk"?"Дұрыс!\n\n":"Верно!\n\n")+result.textContent;
+          stats.attempted++; stats.correct++; completed[picker.value]="correct";
           save(); render(); stopTimer();
+        } else {
+          stats.errors++; save(); render();
+          if(mode.value==="lecture") {
+            result.textContent += language.value==="kk"?"\n\nҚатені түзетіп, қайта жауап бер.":"\n\nИсправь ошибку и попробуй ещё раз.";
+          }
+          // In Blitz the countdown continues; in Lecture the learner may retry without a timer.
         }
       })
       .catch(function(e){result.textContent=e.message || "Не удалось связаться с ARMAN.";})
