@@ -132,3 +132,22 @@ html[data-profile="full"] .orbit{border-color:#b9d2ed}
 @media(prefers-reduced-motion:reduce){
   html[data-profile="full"] *,html[data-profile="full"] *:before,html[data-profile="full"] *:after{animation:none!important;transition:none!important}
 }
+
+
+.workspace-tabs{display:flex;gap:8px;margin:22px 0 0;border-bottom:1px solid var(--line)}
+.workspace-tabs .tab-button{margin:0;padding:11px 18px;border:1px solid transparent;border-bottom:0;border-radius:10px 10px 0 0;background:transparent;color:var(--muted);box-shadow:none;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.workspace-tabs .tab-button:hover{transform:none;filter:none;background:#eef4fb}
+.workspace-tabs .tab-button.active{border-color:var(--line);background:#fff;color:var(--blue-deep)}
+.workspace-tabs+.workspace{margin-top:0;border-top-left-radius:0}
+.examples-panel[hidden]{display:none}
+.examples-panel>p{color:var(--muted);font-size:14px}
+.examples-controls{max-width:320px;margin:16px 0}
+.examples-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.example-card{min-width:0;padding:18px;border:1px solid var(--line);border-radius:14px;background:#fbfdff}
+.example-card h3{margin:0 0 12px;font-size:16px;color:var(--blue-deep)}
+.example-label{margin:12px 0 3px;color:#73849a;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.5px}
+.example-value{margin:0;color:var(--ink);font-size:14px;overflow-wrap:anywhere}
+.example-status{display:inline-block;margin:10px 0 0;padding:4px 8px;border-radius:20px;background:#eef5fc;color:#42668d;font-size:11px;font-weight:700}
+.example-card ol{margin:5px 0 0;padding-left:22px;color:var(--ink);font-size:14px}
+.example-card li{margin:5px 0}
+@media(max-width:700px){.examples-list{grid-template-columns:1fr}.workspace-tabs .tab-button{flex:1;padding:10px 8px}}
