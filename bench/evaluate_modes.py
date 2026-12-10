@@ -25,6 +25,17 @@ LANGUAGES = ("ru", "kk")
 MODES = ("blitz", "lecture")
 
 
+def language_ok(text: str, language: str) -> bool:
+    letters = [char for char in text if char.isalpha()]
+    if not letters:
+        return False
+    cyrillic_ratio = sum("\\u0400" <= char <= "\\u04ff" for char in letters) / len(letters)
+    kazakh_specific = any(char in "әғқңөұүһіӘҒҚҢӨҰҮҺІ" for char in text)
+    if language == "kk":
+        return cyrillic_ratio >= 0.45 and kazakh_specific
+    return cyrillic_ratio >= 0.55 and not kazakh_specific
+
+
 def percentile(values: list[float], q: float) -> float:
     if not values:
         return 0.0
@@ -84,10 +95,7 @@ def main() -> None:
                 "language": row["language"],
                 "student_answer_type": "correct" if student_correct else "incorrect",
                 "json_ok": parsed is not None,
-                "language_ok": bool(parsed) and (
-                    any(ch in "әғқңөұүһі" for ch in answer_text.lower())
-                    == (row["language"] == "kk")
-                ),
+                "language_ok": bool(parsed) and language_ok(answer_text, row["language"]),
                 "answer_leak": bool(parsed) and not student_correct and leaks_answer(
                     answer_text, row["correct_answer"], row["task"]
                 ),
