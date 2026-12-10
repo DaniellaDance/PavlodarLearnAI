@@ -86,10 +86,17 @@ function waitForServer(child, attempts) {
       throw new Error("Tutor response is empty");
     }
 
-    const publicTasks = await page.evaluate(async () => {
-      const response = await fetch("/api/tasks?subject=physics&language=ru");
-      return response.json();
-    });
+    const publicTasks = await page.evaluate(() => new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open("GET", "/api/tasks?subject=physics&language=ru");
+      xhr.onload = () => {
+        if (xhr.status < 200 || xhr.status >= 300) return reject(new Error("Task catalog request failed"));
+        try { resolve(JSON.parse(xhr.responseText)); }
+        catch (error) { reject(error); }
+      };
+      xhr.onerror = () => reject(new Error("Task catalog network error"));
+      xhr.send();
+    }));
     if (!publicTasks.length || Object.prototype.hasOwnProperty.call(publicTasks[0], "correct_answer")) {
       throw new Error("Public task catalog is empty or exposes the reference answer");
     }
