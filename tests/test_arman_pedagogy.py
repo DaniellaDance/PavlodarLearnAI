@@ -83,6 +83,32 @@ class ArmanPedagogyPromptTests(unittest.TestCase):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase.lower(), SYSTEM_PROMPT.lower())
 
+    def test_prompt_connects_learning_to_careers_and_internships(self):
+        for phrase in (
+            "профессиональный смысл темы", "рабочую задачу",
+            "симуляцию будущей стажировки", "портфолио",
+            "какие знания и навыки нужно освоить дальше",
+            "не обещай трудоустройство",
+        ):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase.lower(), SYSTEM_PROMPT.lower())
+        for phrase in (
+            "подготовку к стажировке", "роль специалиста",
+            "мини-практика", "критерий результата",
+            "учебная симуляция", "учебное портфолио",
+        ):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase.lower(), self.standard.lower())
+
+    def test_internship_simulations_protect_private_data_and_avoid_false_promises(self):
+        for phrase in (
+            "синтетические или обезличенные данные",
+            "не обещать трудоустройство",
+            "не задание конкретной компании",
+        ):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase.lower(), self.standard.lower())
+
     def test_prompt_includes_pavlodar_factories_and_plants(self):
         for phrase in (
             "Павлодарской области", "Казахстанский электролизный завод",
