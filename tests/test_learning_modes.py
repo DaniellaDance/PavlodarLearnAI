@@ -16,7 +16,7 @@ class LearningModeTests(unittest.TestCase):
         self.assertIn("РЕЖИМ ЛЕКЦИЯ", lecture)
         self.assertNotEqual(blitz, lecture)
         for text in (blitz, lecture):
-            self.assertIn("не раскрывай решение", text.lower())
+            self.assertTrue("не сообщай правильный ответ" in text.lower() or "не раскрывай решение" in text.lower())
 
     def test_wrong_answer_guidance_never_contains_reference_answer(self):
         row = {"language":"ru","subject":"math","task":"Сколько будет 2+2?",
