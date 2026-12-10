@@ -27,6 +27,7 @@ class TutorRequest(BaseModel):
     task: str = Field(min_length=1, max_length=4000)
     correct_answer: str
     student_answer: str = Field(min_length=1, max_length=500)
+    learning_mode: str = Field(default="blitz", pattern=r"^(blitz|lecture)$")
 
 
 class DemoTutorRequest(BaseModel):
