@@ -113,13 +113,34 @@ def parse_answer(raw: str) -> TutorAnswer | None:
 
 
 def remove_leaks(ans: TutorAnswer, row: dict) -> TutorAnswer:
-    """Страховка: выкидываем подсказки, где модель всё-таки назвала ответ."""
+    """Удаляет утечки и не допускает пустого ответа после защитной фильтрации."""
     if is_same_answer(row["student_answer"], row["correct_answer"]):
         return ans
     correct, task = row["correct_answer"], row["task"]
     hints = [h for h in ans.hint_steps if not leaks_answer(h, correct, task)]
     diagnosis = ans.diagnosis if not leaks_answer(ans.diagnosis, correct, task) else ""
     check = ans.check_question if not leaks_answer(ans.check_question, correct, task) else ""
+
+    # Если фильтр удалил почти весь ответ, возвращаем безопасную учебную
+    # заготовку на языке записи вместо пустого JSON. Числа и решение не раскрываем.
+    if not diagnosis or not check or len(hints) < 2:
+        if row.get("language") == "kk":
+            return TutorAnswer(
+                "Жауабыңда қате бар: шешу қадамдарын қайта тексер.",
+                [
+                    "Есептің шартын және қолданған формуланы қайта оқы.",
+                    "Әр түрлендіруді жеке тексеріп, өлшем бірліктеріне назар аудар.",
+                ],
+                "Қай қадамды басқа тәсілмен тексеруге болады?",
+            )
+        return TutorAnswer(
+            "В ответе есть ошибка: проверь последовательность решения.",
+            [
+                "Повторно прочитай условие и выбери подходящее правило или формулу.",
+                "Проверь каждое преобразование отдельно и следи за единицами измерения.",
+            ],
+            "Какой шаг можно проверить другим способом?",
+        )
     return TutorAnswer(diagnosis, hints, check)
 
 
