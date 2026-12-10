@@ -69,6 +69,44 @@ def tasks(subject: str, language: str):
     ]
 
 
+
+@app.get("/api/examples")
+def examples(subject: str, language: str):
+    """Read-only example library for the website; never included in model requests."""
+    if subject not in {"math", "physics", "chemistry", "informatics"} or language not in {"ru", "kk"}:
+        raise HTTPException(status_code=400, detail="Неизвестный предмет или язык.")
+    if not DATA.is_file():
+        raise HTTPException(status_code=503, detail="Библиотека примеров недоступна.")
+    with DATA.open(encoding="utf-8-sig", newline="") as stream:
+        rows = list(csv.DictReader(stream))
+    selected = [
+        row for row in rows
+        if row.get("subject") == subject
+        and row.get("language") == language
+        and row.get("ref_diagnosis")
+        and row.get("ref_hints")
+        and row.get("ref_check")
+    ]
+    # Mix correct and incorrect student examples where available; expose no expected answer.
+    selected.sort(key=lambda row: row.get("is_correct") == "true")
+    result = []
+    for row in selected[:6]:
+        hints = [part.strip() for part in row["ref_hints"].split(" | ") if part.strip()][:4]
+        if len(hints) < 2:
+            continue
+        result.append({
+            "topic": row.get("topic", ""),
+            "level": row.get("level", ""),
+            "task": row.get("task", ""),
+            "student_answer": row.get("student_answer", ""),
+            "is_correct": row.get("is_correct") == "true",
+            "diagnosis": row["ref_diagnosis"],
+            "hint_steps": hints,
+            "check_question": row["ref_check"],
+        })
+    return result
+
+
 @app.post("/api/tutor")
 def demo_answer(req: DemoTutorRequest):
     """Student UI route: the expected answer is looked up on the server."""
