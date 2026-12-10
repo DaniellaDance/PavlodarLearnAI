@@ -86,7 +86,9 @@ def build_messages(row: dict, fewshot: list[dict], k: int | None = None) -> list
             ex.get("error_type") != row.get("error_type"),
             ex.get("topic") != row.get("topic"),
         ),
-    )[:4]
+    )
+    limit = 4 if k is None else max(0, k)
+    ordered = ordered[:limit]
     for ex in ordered:
         messages.append({"role": "user", "content": user_message(ex)})
         messages.append({"role": "assistant", "content": reference_json(ex)})
@@ -304,6 +306,7 @@ class Tutor:
         name = backend or os.getenv("TUTOR_BACKEND", "rule")
         self.backend = BACKENDS[name]()
         k = int(os.getenv("FEWSHOT_K", "0")) if fewshot_k is None else fewshot_k
+        self.backend.fewshot_k = k
         self.fewshot = load_fewshot(k=k)
 
     def answer(self, row: dict) -> tuple[TutorAnswer | None, str]:
