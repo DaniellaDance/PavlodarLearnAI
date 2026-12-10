@@ -38,7 +38,7 @@
     result.className = "result error";
   }
 
-  // Native Fetch where available; XMLHttpRequest fallback for older browsers.
+  // Fetch with an XMLHttpRequest fallback for older browsers.
   function requestJSON(url, options) {
     options = options || {};
     if (typeof window.fetch === "function") {
@@ -78,7 +78,7 @@
     document.getElementById("taskLabel").textContent = c.task;
     document.getElementById("answerLabel").textContent = c.answer;
     answer.placeholder = c.answerPlaceholder;
-    document.getElementById("check").textContent = c.button;
+    document.getElementById("check").querySelector("span").textContent = c.button;
     document.getElementById("aboutTitle").textContent = c.about;
     document.getElementById("aboutText").textContent = c.aboutText;
     result.textContent = "";
@@ -166,34 +166,71 @@
     });
   });
 
+  // Four adaptive presentation profiles. Core learning features stay available in every profile.
+  var profileMode = document.getElementById("profileMode");
+  var profileStatus = document.getElementById("profileStatus");
+  var profileLabels = {
+    ru: { minimal:"Минимальный", basic:"Базовый", extended:"Расширенный", full:"Полный" },
+    kk: { minimal:"Ең жеңіл", basic:"Негізгі", extended:"Кеңейтілген", full:"Толық" }
+  };
 
-  // Choose a rendering profile without relying on user-agent sniffing.
-  var displayMode = document.getElementById("displayMode");
-  function prefersLightRendering() {
+  function detectProfile() {
     var memory = Number(navigator.deviceMemory || 0);
     var cores = Number(navigator.hardwareConcurrency || 0);
     var connection = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
     var saveData = Boolean(connection && connection.saveData);
-    var reducedMotion = window.matchMedia &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    return saveData || reducedMotion || (memory > 0 && memory <= 4) ||
-      (cores > 0 && cores <= 4);
+    var reducedMotion = Boolean(window.matchMedia &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+
+    if (saveData || memory > 0 && memory <= 2 || cores > 0 && cores <= 2) {
+      return "minimal";
+    }
+    if (reducedMotion) { return "basic"; }
+
+    // Missing hardware APIs are common in older browsers: use the safe basic profile.
+    if (!memory || !cores) { return "basic"; }
+    if (memory <= 4 || cores <= 4) { return "basic"; }
+    if (memory >= 12 && cores >= 8) { return "full"; }
+    if (memory >= 8 && cores >= 6) { return "extended"; }
+    return "basic";
   }
 
-  function applyDisplayMode() {
-    if (!displayMode) { return; }
-    var selected = displayMode.value;
-    var lightweight = selected === "light" ||
-      (selected === "auto" && prefersLightRendering());
-    document.documentElement.setAttribute("data-render-mode",
-      lightweight ? "light" : "full");
+  function applyProfile() {
+    if (!profileMode) { return; }
+    var selected = profileMode.value;
+    var active = selected === "auto" ? detectProfile() : selected;
+    document.documentElement.setAttribute("data-profile", active);
+    if (profileStatus) {
+      var labels = profileLabels[language.value] || profileLabels.ru;
+      profileStatus.textContent = (language.value === "kk" ? "Профиль: " : "Профиль: ") +
+        labels[active];
+    }
   }
 
-  if (displayMode) {
-    displayMode.addEventListener("change", applyDisplayMode);
-    applyDisplayMode();
+  if (profileMode) {
+    profileMode.addEventListener("change", applyProfile);
+    var network = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+    if (network && typeof network.addEventListener === "function") {
+      network.addEventListener("change", function () {
+        if (profileMode.value === "auto") { applyProfile(); }
+      });
+    }
+    if (window.matchMedia) {
+      var motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+      if (typeof motionQuery.addEventListener === "function") {
+        motionQuery.addEventListener("change", function () {
+          if (profileMode.value === "auto") { applyProfile(); }
+        });
+      } else if (typeof motionQuery.addListener === "function") {
+        motionQuery.addListener(function () {
+          if (profileMode.value === "auto") { applyProfile(); }
+        });
+      }
+    }
   }
 
+  language.addEventListener("change", applyProfile);
   setLanguageText();
   loadTasks();
+  applyProfile();
 }());
