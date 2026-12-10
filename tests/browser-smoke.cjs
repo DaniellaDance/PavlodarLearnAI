@@ -111,13 +111,35 @@ function waitForServer(child, attempts) {
     if (unexpectedRequests.length) {
       throw new Error("Unexpected external requests: " + unexpectedRequests.join(", "));
     }
-    const metrics = await page.evaluate(() => ({
-      width: window.innerWidth,
-      scrollWidth: document.documentElement.scrollWidth,
-      touch: "ontouchstart" in window
-    }));
+    const metrics = await page.evaluate(() => {
+      const width = document.documentElement.clientWidth;
+      const offenders = Array.from(document.querySelectorAll("body *"))
+        .map(element => {
+          const rect = element.getBoundingClientRect();
+          const style = getComputedStyle(element);
+          return {
+            tag: element.tagName.toLowerCase(),
+            id: element.id || "",
+            className: typeof element.className === "string" ? element.className : "",
+            right: Math.round(rect.right),
+            left: Math.round(rect.left),
+            width: Math.round(rect.width),
+            position: style.position
+          };
+        })
+        .filter(item => item.width > 0 && (item.right > width + 1 || item.left < -1))
+        .sort((a, b) => b.right - a.right)
+        .slice(0, 8);
+      return {
+        width,
+        scrollWidth: document.documentElement.scrollWidth,
+        touch: "ontouchstart" in window,
+        offenders
+      };
+    });
     if (metrics.scrollWidth > metrics.width) {
-      throw new Error("Horizontal overflow at viewport width " + metrics.width);
+      throw new Error("Horizontal overflow at viewport width " + metrics.width +
+        "; elements: " + JSON.stringify(metrics.offenders));
     }
     if (isMobile && !metrics.touch) throw new Error("Touch input is not enabled in mobile profile");
     console.log("PASS browser=" + browserName + " device=" + deviceName +
