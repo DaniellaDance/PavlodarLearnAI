@@ -38,6 +38,13 @@ class LearningModeTests(unittest.TestCase):
         self.assertEqual(guarded.to_dict(), safe_fallback(row).to_dict())
         self.assertNotIn("і", guarded.text().lower())
 
+    def test_language_guard_rejects_english_only_response(self):
+        row = {"language":"ru","subject":"math","task":"2 + 2","correct_answer":"4","student_answer":"5"}
+        english = TutorAnswer("The answer is incorrect.", ["Check the equation.", "Review each step."],
+                              "Which step should you verify?")
+        guarded = guard_response_language(english, row)
+        self.assertEqual(guarded.to_dict(), safe_fallback(row).to_dict())
+
     def test_safe_fallback_does_not_call_correct_answer_wrong(self):
         ru = safe_fallback({"language":"ru","subject":"math","task":"2+2",
                             "correct_answer":"4","student_answer":"4"})
