@@ -12,6 +12,7 @@ from app.tutor import Tutor
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data" / "train.csv"
+PRACTICE_DATA = ROOT / "data" / "ai_cybersecurity_tasks.csv"
 WEB = ROOT / "web"
 
 app = FastAPI(title="Pavlodar Learn AI")
@@ -38,7 +39,12 @@ def load_training_rows() -> list[dict]:
     if not DATA.is_file():
         raise HTTPException(status_code=503, detail="Учебный набор заданий недоступен.")
     with DATA.open(encoding="utf-8-sig", newline="") as stream:
-        return list(csv.DictReader(stream))
+        rows = list(csv.DictReader(stream))
+    # Keep supplementary practice outside the GGUF training corpus.
+    if PRACTICE_DATA.is_file():
+        with PRACTICE_DATA.open(encoding="utf-8-sig", newline="") as stream:
+            rows.extend(csv.DictReader(stream))
+    return rows
 
 
 @app.get("/")
