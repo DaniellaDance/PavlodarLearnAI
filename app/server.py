@@ -9,6 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from app.tutor import Tutor
+from app.leak import is_same_answer
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data" / "train.csv"
@@ -33,6 +34,7 @@ class DemoTutorRequest(BaseModel):
     subject: str = Field(pattern=r"^(math|physics|chemistry|informatics)$")
     language: str = Field(pattern=r"^(ru|kk)$")
     student_answer: str = Field(min_length=1, max_length=500)
+    learning_mode: str = Field(default="blitz", pattern=r"^(blitz|lecture)$")
 
 
 def load_training_rows() -> list[dict]:
@@ -128,11 +130,15 @@ def demo_answer(req: DemoTutorRequest):
         "task": row["task"],
         "correct_answer": row["correct_answer"],
         "student_answer": req.student_answer,
+        "learning_mode": req.learning_mode,
     }
     parsed, _raw = tutor.answer(model_row)
     if parsed is None:
         raise HTTPException(status_code=503, detail="Не удалось сформировать корректный ответ. Повторите попытку.")
-    return parsed.to_dict()
+    result = parsed.to_dict()
+    # Expose only a boolean outcome, never the expected answer itself.
+    result["is_correct"] = is_same_answer(req.student_answer, row["correct_answer"])
+    return result
 
 
 @app.post("/tutor")
