@@ -288,5 +288,29 @@ class ArmanPedagogyCoverageMatrixTests(unittest.TestCase):
                 self.assertIn(phrase.lower(), self.standard.lower())
 
 
+    def test_ai_cybersecurity_practice_exists_in_both_languages(self):
+        practice = ROOT / "docs" / "AI_CYBERSECURITY_PRACTICE.md"
+        self.assertTrue(practice.exists(), "AI/cybersecurity practice file is required")
+        content = practice.read_text(encoding="utf-8")
+        for phrase in (
+            "Практикум 1", "Практикум 7",
+            "KK — жағдай", "Қорытынды тексеру сұрақтары",
+            "фишинг", "қылмыстық жауапкершілік",
+            "синтетические данные", "жасанды деректер",
+        ):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase.lower(), content.lower())
+
+    def test_prompt_uses_bilingual_ai_cybersecurity_practice(self):
+        for phrase in (
+            "Практикум по ИИ и цифровой безопасности",
+            "на русском или казахском",
+            "не выдавай все ответы сразу",
+            "действующую официальную редакцию закона",
+        ):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase.lower(), SYSTEM_PROMPT.lower())
+
+
 if __name__ == "__main__":
     unittest.main()
