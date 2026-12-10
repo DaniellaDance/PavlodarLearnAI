@@ -1,6 +1,7 @@
 import unittest
 
 from app.leak import leaks_answer
+from app.tutor import TutorAnswer, remove_leaks
 
 
 class AnswerLeakTests(unittest.TestCase):
@@ -42,6 +43,24 @@ class AnswerLeakTests(unittest.TestCase):
 
     def test_detects_text_answer(self):
         self.assertTrue(leaks_answer("Ответ: Париж.", "Париж", "Назовите столицу Франции."))
+
+    def test_leak_filter_returns_safe_kazakh_fallback_instead_of_empty_answer(self):
+        answer = TutorAnswer(
+            "pH = 3,3.",
+            ["Значение равно 3,3.", "Используй формулу pH."],
+            "Чему равен pH?",
+        )
+        cleaned = remove_leaks(answer, {
+            "language": "kk",
+            "correct_answer": "3,3",
+            "student_answer": "1,3",
+            "task": "Ерітіндідегі HCl концентрациясы 0,05 моль/л. 100 есе сұйылтылды.",
+        })
+        self.assertTrue(cleaned.diagnosis)
+        self.assertEqual(len(cleaned.hint_steps), 2)
+        self.assertTrue(cleaned.check_question)
+        self.assertFalse(leaks_answer(cleaned.text(), "3,3", "Ерітіндідегі HCl концентрациясы 0,05 моль/л. 100 есе сұйылтылды."))
+
 
 
 if __name__ == "__main__":
