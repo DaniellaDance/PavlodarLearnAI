@@ -74,6 +74,11 @@ def leaks_answer(output_text: str, correct_answer: str, task: str = "") -> bool:
         for target in correct_values:
             task_exact = sum(value == target for value in task_values)
             output_exact = sum(value == target for value in output_values)
+            # Для интервалов/наборов корней повторение границы, уже указанной
+            # в условии, само по себе не раскрывает весь ответ. Иначе фразы
+            # вроде «ОДЗ: x > 1» дают ложную утечку для интервала (1; 17).
+            if len(correct_values) > 1 and task_exact:
+                continue
             if output_exact > task_exact:
                 return True
 
