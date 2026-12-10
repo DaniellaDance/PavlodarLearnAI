@@ -1,0 +1,249 @@
+name: Hackathon tutor checks
+
+on:
+  push:
+    branches:
+      - "hackathon/**"
+      - "experiment/**"
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  tutor-checks:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install service dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Compile tutor and benchmark
+        run: python -m compileall -q app bench tests
+      - name: Validate Kaggle notebook JSON and Python cells
+        run: |
+          python - <<'PY'
+          import ast, json
+          from pathlib import Path
+          path = Path("kaggle/finetune_qwen35_08b.ipynb")
+          notebook = json.loads(path.read_text(encoding="utf-8"))
+          assert notebook["nbformat"] == 4
+          assert notebook["metadata"]["kaggle"]["accelerator"] == "GPU_T4x2"
+          assert notebook["metadata"]["kaggle"]["isInternetEnabled"] is True
+          for index, cell in enumerate(notebook["cells"]):
+              if cell["cell_type"] != "code":
+                  continue
+              source = "".join(cell["source"])
+              if source.lstrip().startswith("%"):
+                  continue
+              ast.parse(source, filename=f"{path}:cell-{index}")
+          print("Notebook JSON and Python cells are valid.")
+          PY
+
+      - name: Run unit and dataset contract tests
+        run: python -m unittest discover -s tests -v
+      - name: Run baseline smoke benchmark
+        run: python -m bench.run_bench --csv data/check.csv --limit 5 --examples 1
+
+      - name: Start local API and smoke-test both contracts
+        env:
+          TUTOR_BACKEND: rule
+        run: |
+          python -m uvicorn app.server:app --host 127.0.0.1 --port 8765 > /tmp/pavlodar-api.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8765/health >/dev/null; then
+              break
+            fi
+            sleep 1
+          done
+          python - <<'PY'
+          import json
+          import urllib.request
+
+          base = "http://127.0.0.1:8765"
+
+          def get(path):
+              with urllib.request.urlopen(base + path, timeout=5) as response:
+                  return json.loads(response.read())
+
+          def post(path, payload):
+              request = urllib.request.Request(
+                  base + path,
+                  data=json.dumps(payload).encode(),
+                  headers={"Content-Type": "application/json"},
+                  method="POST",
+              )
+              with urllib.request.urlopen(request, timeout=10) as response:
+                  return json.loads(response.read())
+
+          assert get("/health")["status"] == "ok"
+          tasks = get("/api/tasks?subject=physics&language=ru")
+          assert tasks, "No Russian physics tasks returned"
+          assert "correct_answer" not in tasks[0], "Reference answer leaked to browser"
+          demo = post("/api/tutor", {
+              "task_id": tasks[0]["id"],
+              "subject": "physics",
+              "language": "ru",
+              "student_answer": "0"
+          })
+          assert set(demo) == {"diagnosis", "hint_steps", "check_question"}
+          assert isinstance(demo["hint_steps"], list)
+          official = post("/tutor", {
+              "id": "ci-smoke",
+              "subject": "math",
+              "language": "ru",
+              "task": "Вычислите 2 + 2.",
+              "correct_answer": "4",
+              "student_answer": "5"
+          })
+          assert set(official) == {"diagnosis", "hint_steps", "check_question"}
+          print("HTTP smoke test passed: health, task catalog, UI API, official API.")
+          PY
+          cat /tmp/pavlodar-api.log
+
+      - name: Build Docker image
+        run: docker build --pull -t pavlodar-learn-ai:ci .
+
+      - name: Run Docker image under hackathon resource limits
+        run: |
+          container_id=$(docker run -d --cpus=4 --memory=8g --memory-swap=8g -p 8000:8000 pavlodar-learn-ai:ci)
+          trap 'docker logs "$container_id" || true; docker rm -f "$container_id" >/dev/null 2>&1 || true' EXIT
+          ready=0
+          for attempt in $(seq 1 90); do
+            if curl -fsS http://127.0.0.1:8000/health >/dev/null; then
+              ready=1
+              break
+            fi
+            sleep 2
+          done
+          if [ "$ready" -ne 1 ]; then
+            echo "Docker service did not become healthy"
+            docker logs "$container_id"
+            exit 1
+          fi
+          python - <<'PY'
+          import json
+          import urllib.request
+
+          base = "http://127.0.0.1:8000"
+
+          def call(path, payload):
+              req = urllib.request.Request(
+                  base + path, data=json.dumps(payload).encode(),
+                  headers={"Content-Type": "application/json"}, method="POST"
+              )
+              with urllib.request.urlopen(req, timeout=90) as response:
+                  return json.loads(response.read())
+
+          with urllib.request.urlopen(
+              base + "/api/tasks?subject=physics&language=ru", timeout=10
+          ) as response:
+              tasks = json.loads(response.read())
+          assert tasks and "correct_answer" not in tasks[0]
+          result = call("/api/tutor", {
+              "task_id": tasks[0]["id"], "subject": "physics",
+              "language": "ru", "student_answer": "0"
+          })
+          assert set(result) == {"diagnosis", "hint_steps", "check_question"}
+          official = call("/tutor", {
+              "id": "docker-smoke", "subject": "math", "language": "ru",
+              "task": "Вычислите 2 + 2.", "correct_answer": "4",
+              "student_answer": "5"
+          })
+          assert set(official) == {"diagnosis", "hint_steps", "check_question"}
+          print("Docker runtime smoke test passed for model-backed UI and official API.")
+          PY
+          python -m bench.evaluate_arman --url http://127.0.0.1:8000 --csv data/check.csv --strict \
+            --json-out arman_gguf_evaluation.json --review-csv arman_human_review.csv
+
+      - name: Verify Docker runtime with network disabled
+        run: |
+          offline_id=$(docker run -d --network none --cpus=4 --memory=8g --memory-swap=8g pavlodar-learn-ai:ci)
+          trap 'docker logs "$offline_id" || true; docker rm -f "$offline_id" >/dev/null 2>&1 || true' EXIT
+          ready=0
+          for attempt in $(seq 1 90); do
+            if docker exec "$offline_id" python3 -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)" >/dev/null 2>&1; then
+              ready=1
+              break
+            fi
+            sleep 2
+          done
+          if [ "$ready" -ne 1 ]; then
+            echo "Offline Docker service did not become healthy"
+            docker logs "$offline_id"
+            exit 1
+          fi
+          docker exec -i "$offline_id" python3 - <<'PY'
+          import json
+          import urllib.request
+
+          def get(path):
+              with urllib.request.urlopen("http://127.0.0.1:8000" + path, timeout=10) as response:
+                  return json.loads(response.read())
+
+          assert get("/health")["status"] == "ok"
+          tasks = get("/api/tasks?subject=physics&language=ru")
+          assert tasks and "correct_answer" not in tasks[0]
+          with urllib.request.urlopen("http://127.0.0.1:8081/health", timeout=5) as response:
+              assert response.status == 200
+          print("Offline runtime passed: API and local llama-server work with --network none.")
+          PY
+
+      - name: Full 100-row GGUF benchmark in isolated offline Docker network
+        run: |
+          set -euo pipefail
+          network="pavlodar-eval-${GITHUB_RUN_ID}"
+          docker network create --internal "$network"
+          model_id=""
+          bench_id=""
+          cleanup() {
+            [ -z "$bench_id" ] || docker rm -f "$bench_id" >/dev/null 2>&1 || true
+            [ -z "$model_id" ] || docker rm -f "$model_id" >/dev/null 2>&1 || true
+            docker network rm "$network" >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+
+          model_id=$(docker run -d --network "$network" --network-alias tutor \
+            --cpus=4 --memory=8g --memory-swap=8g pavlodar-learn-ai:ci)
+          ready=0
+          for attempt in $(seq 1 90); do
+            if docker exec "$model_id" python3 -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)" >/dev/null 2>&1; then
+              ready=1
+              break
+            fi
+            sleep 2
+          done
+          if [ "$ready" -ne 1 ]; then
+            docker logs "$model_id"
+            echo "GGUF service did not become healthy in the isolated network"
+            exit 1
+          fi
+
+          bench_id=$(docker run -d --network "$network" --cpus=1 --memory=1g \
+            --entrypoint python3 pavlodar-learn-ai:ci -m bench.run_bench \
+            --url http://tutor:8000 --csv data/check.csv --strict)
+          status=$(docker wait "$bench_id")
+          docker logs "$bench_id"
+          docker cp "$bench_id:/srv/tutor/BENCH_REPORT.md" ./BENCH_REPORT.md
+          docker cp "$bench_id:/srv/tutor/bench_results.json" ./bench_results.json
+          if [ "$status" != "0" ]; then
+            echo "Full 100-row GGUF benchmark failed; report and raw results were retained."
+            exit "$status"
+          fi
+
+      - name: Upload full benchmark report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pavlodar-learn-ai-full-benchmark
+          path: |
+            BENCH_REPORT.md
+            bench_results.json
+            arman_gguf_evaluation.json
+            arman_human_review.csv
+          if-no-files-found: warn

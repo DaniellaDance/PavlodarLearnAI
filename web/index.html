@@ -3,29 +3,100 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#09245a">
+  <meta name="description" content="Pavlodar Learn AI — интеллектуальная образовательная платформа для выпускников школ и студентов вузов Казахстана. Подготовка к ЕНТ и изучение математики, физики, химии и информатики с AI-наставником ARMAN на казахском и русском языках, в том числе офлайн.">
   <title>Pavlodar Learn AI</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+  <link rel="manifest" href="/manifest.webmanifest">
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
   <main class="wrap">
-    <header>
-      <div><p class="eyebrow">OFFLINE LEARNING</p><h1>Pavlodar Learn AI</h1><p class="sub" id="subtitle">Учимся самостоятельно — даже без интернета</p></div>
-      <label class="language"><span class="sr-only">Язык</span><select id="language"><option value="ru">Русский</option><option value="kk">Қазақша</option></select></label>
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Pavlodar Learn AI — главная">
+        <img src="/assets/pavlodar-learn-ai-logo.svg" width="380" height="90" alt="Pavlodar Learn AI">
+      </a>
+      <div class="topbar-controls">
+        <label class="language"><span class="sr-only">Язык</span><select id="language"><option value="ru">Русский</option><option value="kk">Қазақша</option></select></label>
+        <label class="display-mode"><span class="sr-only">Профиль производительности</span><select id="profileMode" aria-label="Профиль производительности"><option value="auto">Авто — подобрать профиль</option><option value="minimal">Минимальный — слабые устройства</option><option value="basic">Базовый — обычные устройства</option><option value="extended">Расширенный — мощные устройства</option><option value="full">Полный — максимальные возможности</option></select></label>
+      </div>
     </header>
-    <section class="panel">
-      <h2 id="taskTitle">Разберём задание</h2>
-      <label for="task" id="taskLabel">Условие или пример</label>
-      <textarea id="task" rows="3" placeholder="Например: 25 + 17"></textarea>
-      <label for="answer" id="answerLabel">Твой ответ</label>
-      <input id="answer" type="text" placeholder="Введи ответ">
-      <button id="check">Проверить ответ</button>
+
+    <section class="hero" aria-labelledby="heroTitle">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="status-dot"></span> OFFLINE LEARNING · AI FOR EDUCATION</p>
+        <h1 id="heroTitle">Понимай. Решай.<br><span>Открывай новое.</span></h1>
+        <p class="sub audience-description" id="audienceDescription">Интеллектуальная образовательная платформа для выпускников школ и студентов вузов Казахстана. Подготовка к ЕНТ и освоение математики, физики, химии и информатики с AI-наставником ARMAN. Обучение на казахском и русском языках, в том числе без подключения к интернету.</p>
+        <p class="sub" id="subtitle">Учимся самостоятельно — даже без интернета</p>
+        <div class="scope" aria-label="Предметы проекта">
+          <span>Математика</span><span>Физика</span><span>Химия</span><span>Информатика</span>
+        </div>
+        <p class="scope-note">Целевой уровень: 11 класс · ЕНТ · 1 курс вуза</p>
+      </div>
+      <aside class="arman" aria-label="ARMAN — помощник проекта">
+        <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
+        <div class="bot">
+          <div class="bot-antenna"></div>
+          <div class="bot-head"><div class="bot-ear left"></div><div class="bot-ear right"></div><div class="bot-eyes"><i></i><i></i></div><div class="bot-smile"></div></div>
+          <div class="bot-body"><span class="bot-star">✦</span><span class="bot-core"></span></div>
+        </div>
+        <div class="arman-caption"><strong>ARMAN</strong><span>ТВОЙ AI-ДРУГ В МИРЕ ЗНАНИЙ!</span></div>
+      </aside>
+    </section>
+
+    <nav class="workspace-tabs" aria-label="Разделы обучения">
+      <button type="button" class="tab-button active" id="tutorTab" aria-selected="true">Репетитор</button>
+      <button type="button" class="tab-button" id="examplesTab" aria-selected="false">Примеры</button>
+    </nav>
+    <section class="workspace" id="tutorPanel" aria-labelledby="taskTitle">
+      <div class="section-heading">
+        <div><p class="eyebrow">ТВОЯ УЧЕБНАЯ СЕССИЯ</p><h2 id="taskTitle">Разберём задание</h2></div>
+        <span class="offline-tag"><span class="status-dot"></span> Офлайн-режим</span>
+      </div>
+      <div class="form-grid">
+        <div class="field">
+          <label for="subject" id="subjectLabel">Предмет</label>
+          <select id="subject">
+            <option value="math">Математика</option>
+            <option value="physics">Физика</option>
+            <option value="chemistry">Химия</option>
+            <option value="informatics">Информатика</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="taskPicker" id="taskPickerLabel">Выбери задание</label>
+          <select id="taskPicker"><option value="">Загрузка…</option></select>
+        </div>
+        <div class="field field-wide">
+          <label for="task" id="taskLabel">Условие задания</label>
+          <textarea id="task" rows="3" readonly placeholder="Выбери задание из списка"></textarea>
+        </div>
+        <div class="field">
+          <label for="answer" id="answerLabel">Твой ответ</label>
+          <input id="answer" type="text" placeholder="Введи ответ">
+        </div>
+        <div class="field action-field">
+          <button id="check"><span>Проверить ответ</span><b aria-hidden="true">→</b></button>
+          <p>Попробуй сам — ARMAN поможет разобраться.</p>
+        </div>
+      </div>
       <div id="result" class="result" aria-live="polite"></div>
     </section>
-    <section class="info">
-      <h2 id="aboutTitle">Работает локально</h2>
-      <p id="aboutText">Программа не отправляет задания в интернет. Первая версия умеет проверять простые арифметические примеры и давать учебные подсказки. Для сложных предметов возможности будут расширяться.</p>
+
+    <section class="workspace examples-panel" id="examplesPanel" hidden aria-labelledby="examplesTitle">
+      <div class="section-heading"><div><p class="eyebrow">БИБЛИОТЕКА РАЗБОРОВ</p><h2 id="examplesTitle">Примеры объяснений ARMAN</h2></div></div>
+      <p id="examplesIntro">Посмотри, как репетитор разбирает типичные ошибки. Эти примеры показываются отдельно и не добавляются в запрос к модели.</p>
+      <div class="examples-controls"><label for="examplesSubject" id="examplesSubjectLabel">Предмет</label><select id="examplesSubject"><option value="math">Математика</option><option value="physics">Физика</option><option value="chemistry">Химия</option><option value="informatics">Информатика</option></select></div>
+      <div id="examplesList" class="examples-list" aria-live="polite"></div>
     </section>
-    <footer>Версия MVP · Без регистрации · Без облачных запросов</footer>
+    <section class="bottom-row">
+      <div class="info">
+        <div class="info-icon" aria-hidden="true">✦</div>
+        <div><h2 id="aboutTitle">Работает локально</h2><p id="aboutText">Выбери подготовленное задание и введи свой ответ. Репетитор объяснит ошибку и даст подсказки, не раскрывая правильный ответ.</p></div>
+      </div>
+      <div class="language-note"><span class="language-symbol">Ә</span><div><strong>Қазақша · Русский</strong><small>Два языка обучения</small></div></div>
+    </section>
+    <footer><span>© Pavlodar Learn AI</span><span>Версия MVP · Без регистрации · Без облачных запросов</span></footer>
   </main>
   <script src="/app.js"></script>
 </body>

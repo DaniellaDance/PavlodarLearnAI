@@ -1,7 +1,18 @@
+import importlib.util
 import unittest
-from app import parse_arithmetic, tutor
+from pathlib import Path
 
-class TutorTests(unittest.TestCase):
+# The hackathon core lives in the app/ package. Load the previous MVP explicitly.
+LEGACY_PATH = Path(__file__).resolve().parents[1] / "app.py"
+SPEC = importlib.util.spec_from_file_location("pavlodar_legacy_mvp", LEGACY_PATH)
+LEGACY = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(LEGACY)
+
+parse_arithmetic = LEGACY.parse_arithmetic
+tutor = LEGACY.tutor
+
+
+class LegacyTutorTests(unittest.TestCase):
     def test_addition(self):
         self.assertEqual(parse_arithmetic("25 + 17"), 42)
 
@@ -18,28 +29,28 @@ class TutorTests(unittest.TestCase):
         self.assertIsNone(parse_arithmetic("10 / 0"))
 
     def test_correct_answer(self):
-        self.assertEqual(tutor({"task":"25 + 17", "answer":"42"})["status"], "correct")
+        self.assertEqual(tutor({"task": "25 + 17", "answer": "42"})["status"], "correct")
 
     def test_wrong_answer(self):
-        self.assertEqual(tutor({"task":"25 + 17", "answer":"41"})["status"], "incorrect")
+        self.assertEqual(tutor({"task": "25 + 17", "answer": "41"})["status"], "incorrect")
 
     def test_kazakh_language(self):
-        self.assertIn("Дұрыс", tutor({"language":"kk","task":"2 + 2","answer":"4"})["message"])
+        self.assertIn("Дұрыс", tutor({"language": "kk", "task": "2 + 2", "answer": "4"})["message"])
 
     def test_wrong_answer_does_not_reveal_solution(self):
-        result = tutor({"task":"25 + 17", "answer":"41"})
+        result = tutor({"task": "25 + 17", "answer": "41"})
         self.assertEqual(result["status"], "incorrect")
         self.assertNotIn("42", result["hint"])
 
     def test_correct_answer_has_useful_feedback(self):
-        result = tutor({"task":"25 + 17", "answer":"42"})
+        result = tutor({"task": "25 + 17", "answer": "42"})
         self.assertEqual(result["status"], "correct")
         self.assertTrue(result["hint"])
         self.assertNotIn("42", result["hint"])
 
     def test_localhost_boundary(self):
-        import app
-        self.assertEqual(app.HOST, "127.0.0.1")
+        self.assertEqual(LEGACY.HOST, "127.0.0.1")
+
 
 if __name__ == "__main__":
     unittest.main()
