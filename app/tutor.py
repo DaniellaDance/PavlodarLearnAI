@@ -195,7 +195,7 @@ def guard_response_language(ans: TutorAnswer, row: dict) -> TutorAnswer:
         contaminated = any(char in text for char in kazakh_letters) or bool(words & kazakh_only_words)
     elif row.get("language") == "kk":
         russian_only_words = {"ответ", "ошибка", "проверь", "условие", "задача", "ученик", "правильный"}
-        has_cyrillic = any("\\u0400" <= char <= "\\u04ff" for char in text)
+        has_cyrillic = any("\u0400" <= char <= "\u04ff" for char in text)
         contaminated = not has_cyrillic or bool(words & russian_only_words)
     else:
         contaminated = True
