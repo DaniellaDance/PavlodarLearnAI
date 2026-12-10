@@ -133,8 +133,18 @@ def parse_answer(raw: str) -> TutorAnswer | None:
 
 
 def safe_fallback(row: dict) -> TutorAnswer:
-    """Локализованный безопасный ответ, если модель вернула неразбираемый JSON."""
+    """Localized safe response when model output is malformed or language-contaminated."""
+    correct = is_same_answer(row["student_answer"], row["correct_answer"])
     if row.get("language") == "kk":
+        if correct:
+            return TutorAnswer(
+                "Жауабың дұрыс.",
+                [
+                    "Шешу жолындағы негізгі формуланы немесе ережені түсіндір.",
+                    "Нәтижені басқа тәсілмен тексеріп көр.",
+                ],
+                "Қолданған әдісіңді тағы қандай есепте пайдалануға болады?",
+            )
         return TutorAnswer(
             "Жауабыңда қате бар: шешу қадамдарын қайта тексер.",
             [
@@ -142,6 +152,15 @@ def safe_fallback(row: dict) -> TutorAnswer:
                 "Әр түрлендіруді жеке тексеріп, өлшем бірліктеріне назар аудар.",
             ],
             "Қай қадамды басқа тәсілмен тексеруге болады?",
+        )
+    if correct:
+        return TutorAnswer(
+            "Ответ верный.",
+            [
+                "Кратко объясни, какое правило или формула помогли получить результат.",
+                "Проверь решение другим способом.",
+            ],
+            "В какой ещё задаче можно применить этот способ?",
         )
     return TutorAnswer(
         "В ответе есть ошибка: проверь последовательность решения.",
@@ -151,7 +170,6 @@ def safe_fallback(row: dict) -> TutorAnswer:
         ],
         "Какой шаг можно проверить другим способом?",
     )
-
 
 def remove_leaks(ans: TutorAnswer, row: dict) -> TutorAnswer:
     """Удаляет утечки и не допускает пустого ответа после защитной фильтрации."""
