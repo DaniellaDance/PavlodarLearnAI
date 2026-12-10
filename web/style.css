@@ -95,3 +95,40 @@ html[data-render-mode="light"] textarea,html[data-render-mode="light"] input{tra
 @media(max-width:700px){.brand{max-width:min(64vw,360px)}.brand img{max-height:58px}}
 @media(max-width:460px){.brand{flex:1 1 180px;max-width:calc(100% - 120px);min-width:0}.brand img{max-height:48px}}
 @media(max-width:360px){.brand{max-width:calc(100% - 108px)}.brand img{max-height:42px}}
+
+/* Four adaptive profiles: functionality is identical; visual cost scales by profile. */
+html[data-profile="minimal"] body{background:var(--bg)}
+html[data-profile="minimal"] .hero{grid-template-columns:1fr;min-height:0;padding:22px 24px;box-shadow:none}
+html[data-profile="minimal"] .hero:after,
+html[data-profile="minimal"] .orbit,
+html[data-profile="minimal"] .bot{display:none}
+html[data-profile="minimal"] .arman{min-height:0;margin:0}
+html[data-profile="minimal"] .arman-caption{margin-top:8px}
+html[data-profile="minimal"] .workspace,
+html[data-profile="minimal"] .info,
+html[data-profile="minimal"] .language-note{box-shadow:none;border-radius:10px}
+html[data-profile="minimal"] textarea,
+html[data-profile="minimal"] input,
+html[data-profile="minimal"] button{transition:none;box-shadow:none}
+html[data-profile="minimal"] button{background:var(--blue-deep)}
+html[data-profile="basic"] body{background:var(--bg)}
+html[data-profile="basic"] .hero:after,
+html[data-profile="basic"] .orbit{display:none}
+html[data-profile="basic"] .hero,
+html[data-profile="basic"] .workspace{box-shadow:none}
+html[data-profile="basic"] .bot{filter:none}
+html[data-profile="extended"] .hero{box-shadow:0 8px 22px #1d42630b}
+html[data-profile="extended"] .workspace{box-shadow:0 7px 20px #1834540a}
+html[data-profile="full"] .hero{box-shadow:0 16px 42px #1d426315}
+html[data-profile="full"] .workspace{box-shadow:0 12px 34px #18345412}
+html[data-profile="full"] .bot{filter:drop-shadow(0 14px 13px #245b8a30)}
+html[data-profile="full"] .orbit{border-color:#b9d2ed}
+.profile-status{align-self:center;color:#71839a;font-size:10px;white-space:nowrap}
+@media(max-width:700px){
+  .topbar-controls{flex-wrap:wrap;justify-content:flex-end}
+  .display-mode select{max-width:min(62vw,260px)}
+  .profile-status{width:100%;text-align:right}
+}
+@media(prefers-reduced-motion:reduce){
+  html[data-profile="full"] *,html[data-profile="full"] *:before,html[data-profile="full"] *:after{animation:none!important;transition:none!important}
+}
