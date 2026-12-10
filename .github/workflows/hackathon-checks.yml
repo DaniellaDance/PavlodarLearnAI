@@ -243,4 +243,6 @@ jobs:
           path: |
             BENCH_REPORT.md
             bench_results.json
+            arman_gguf_evaluation.json
+            arman_human_review.csv
           if-no-files-found: warn
