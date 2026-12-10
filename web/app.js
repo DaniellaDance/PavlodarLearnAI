@@ -166,6 +166,34 @@
     });
   });
 
+
+  // Choose a rendering profile without relying on user-agent sniffing.
+  var displayMode = document.getElementById("displayMode");
+  function prefersLightRendering() {
+    var memory = Number(navigator.deviceMemory || 0);
+    var cores = Number(navigator.hardwareConcurrency || 0);
+    var connection = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+    var saveData = Boolean(connection && connection.saveData);
+    var reducedMotion = window.matchMedia &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    return saveData || reducedMotion || (memory > 0 && memory <= 4) ||
+      (cores > 0 && cores <= 4);
+  }
+
+  function applyDisplayMode() {
+    if (!displayMode) { return; }
+    var selected = displayMode.value;
+    var lightweight = selected === "light" ||
+      (selected === "auto" && prefersLightRendering());
+    document.documentElement.setAttribute("data-render-mode",
+      lightweight ? "light" : "full");
+  }
+
+  if (displayMode) {
+    displayMode.addEventListener("change", applyDisplayMode);
+    applyDisplayMode();
+  }
+
   setLanguageText();
   loadTasks();
 }());
