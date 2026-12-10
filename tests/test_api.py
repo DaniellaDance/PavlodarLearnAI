@@ -28,19 +28,26 @@ class ApiIntegrationTests(unittest.TestCase):
         self.assertNotIn("correct_answer", result[0])
 
     def test_examples_endpoint_does_not_expose_correct_answer(self):
-        rows = [{
-            "id": "1", "subject": "math", "language": "ru", "task": "2 + 2",
-            "correct_answer": "4", "student_answer": "5", "is_correct": "false",
-            "level": "старшая школа", "topic": "сложение",
-            "ref_diagnosis": "Проверь сложение.",
-            "ref_hints": "Сложи единицы | Проверь десятки",
-            "ref_check": "Как проверить сумму?",
-        }]
-        with patch.object(server, "DATA") as data_path:
-            data_path.is_file.return_value = True
-            from unittest.mock import mock_open, patch as local_patch
-            with local_patch("builtins.open", mock_open(read_data='id,subject,language,task,correct_answer,student_answer,is_correct,level,topic,ref_diagnosis,ref_hints,ref_check\\n1,math,ru,2 + 2,4,5,false,школа,сложение,Проверь сложение.,Сложи единицы | Проверь десятки,Как проверить сумму?\\n')):
-                result = server.examples("math", "ru")
+        from unittest.mock import mock_open
+
+        csv_data = (
+            "id,subject,language,task,correct_answer,student_answer,is_correct,level,topic,"
+            "ref_diagnosis,ref_hints,ref_check\\n"
+            "1,math,ru,2 + 2,4,5,false,школа,сложение,"
+            "Проверь сложение.,Сложи единицы | Проверь десятки,Как проверить сумму?\\n"
+        )
+
+        class FakeData:
+            @staticmethod
+            def is_file():
+                return True
+
+            @staticmethod
+            def open(*args, **kwargs):
+                return mock_open(read_data=csv_data)()
+
+        with patch.object(server, "DATA", FakeData):
+            result = server.examples("math", "ru")
         self.assertEqual(len(result), 1)
         self.assertNotIn("correct_answer", result[0])
         self.assertEqual(result[0]["hint_steps"], ["Сложи единицы", "Проверь десятки"])
