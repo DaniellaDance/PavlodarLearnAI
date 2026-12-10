@@ -97,8 +97,8 @@ class TutorContractTests(unittest.TestCase):
                 "ref_hints": "Шаг 1 | Шаг 2", "ref_check": "Вопрос?"
             }
         examples = [example("первый"), example("второй"), example("третий")]
-        self.assertEqual(len(build_messages(row, examples, k=1)), 3)
-        self.assertEqual(len(build_messages(row, examples, k=2)), 5)
+        self.assertEqual(len(build_messages(row, examples, k=1)), 4)
+        self.assertEqual(len(build_messages(row, examples, k=2)), 6)
         self.assertEqual(len(build_messages(row, examples, k=0)), 2)
 
     def test_reference_training_target_is_capped_at_four_steps(self):
