@@ -228,7 +228,10 @@ def guard_response_language(ans: TutorAnswer, row: dict) -> TutorAnswer:
     garbled_stems = (
         "распредел", "итерац", "распределён", "распределен", "значуат",
         "қымбат шек", "мәндерін таптың", "цепочки", "первообразн",
-        "менделеев", "himself", "divide", "logarithm",
+        "менделеев", "himself", "divide", "logarithm", "фактіқ",
+        "жоғай тұр", "жоғарғы көш", "жұқалық көрсеткіші",
+        "біреуінеді", "жұмылады", "итерациялау", "сколько бы масса",
+        "вынос мыслительного", "кинетическая часть",
     )
     latin_tokens = set(re.findall(r"(?<![A-Za-z])[A-Za-z]{2,}(?![A-Za-z])", text))
     allowed_latin = {
