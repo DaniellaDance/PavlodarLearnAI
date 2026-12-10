@@ -60,6 +60,37 @@ class ArmanPedagogyPromptTests(unittest.TestCase):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase.lower(), SYSTEM_PROMPT.lower())
 
+    def test_prompt_includes_pavlodar_factories_and_plants(self):
+        for phrase in (
+            "Павлодарской области", "Казахстанский электролизный завод",
+            "Павлодарский нефтехимический завод", "Аксуский завод ферросплавов",
+            "Богатырь Комир", "KSP Steel",
+        ):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase.lower(), SYSTEM_PROMPT.lower())
+        for phrase in ("фабрики", "заводы", "электростанции"):
+            self.assertIn(phrase, SYSTEM_PROMPT.lower())
+
+    def test_prompt_includes_realistic_accounting_and_bank_calculations(self):
+        for phrase in (
+            "бухгалтеров", "НДС", "сверка счетов", "график погашения",
+            "финансовые коэффициенты", "публичный источник", "условные числа",
+        ):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase.lower(), SYSTEM_PROMPT.lower())
+
+    def test_prompt_includes_company_it_department_tasks(self):
+        for phrase in (
+            "IT-отделов", "SQL-запросы", "обработка CSV/Excel", "API",
+            "отладка", "тестирование", "учебную имитацию",
+        ):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase.lower(), SYSTEM_PROMPT.lower())
+
+    def test_private_company_data_is_not_requested(self):
+        self.assertIn("коммерческие тайны", SYSTEM_PROMPT.lower())
+        self.assertIn("обезличенные", SYSTEM_PROMPT.lower())
+
     def test_visual_support_is_required_and_subject_specific(self):
         for phrase in (
             "НАГЛЯДНОСТЬ",
