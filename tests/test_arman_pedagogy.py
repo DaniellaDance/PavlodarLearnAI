@@ -256,7 +256,7 @@ class ArmanPedagogyCoverageMatrixTests(unittest.TestCase):
         for phrase in (
             "Искусственный интеллект в информатике",
             "плюсы", "ограничения", "SQL-запрос",
-            "проверить источники", "ошибки", "галлюцинации",
+            "проверить источники", "выдуманные ответы", "не выдавай ускорение за гарантию правильности",
         ):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase.lower(), SYSTEM_PROMPT.lower())
