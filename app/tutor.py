@@ -71,7 +71,7 @@ def reference_json(row: dict) -> str:
     }, ensure_ascii=False)
 
 
-def build_messages(row: dict, fewshot: list[dict]) -> list[dict]:
+def build_messages(row: dict, fewshot: list[dict], k: int | None = None) -> list[dict]:
     messages = [{"role": "system", "content": SYSTEM_PROMPT}]
     # Не смешиваем языки и предметы: маленькая модель легко переносит
     # терминологию и формулы из нерелевантных примеров.
@@ -262,7 +262,7 @@ class HFBackend:
         import torch
 
         prompt = self.tokenizer.apply_chat_template(
-            build_messages(row, fewshot), tokenize=False, add_generation_prompt=True,
+            build_messages(row, fewshot, getattr(self, "fewshot_k", None)), tokenize=False, add_generation_prompt=True,
             enable_thinking=False)
         inputs = self.tokenizer(prompt, return_tensors="pt").to(self.device)
         with torch.no_grad():
@@ -284,7 +284,7 @@ class LlamaCppBackend:
 
     def generate(self, row: dict, fewshot: list[dict]) -> str:
         resp = self.requests.post(self.url, timeout=60, json={
-            "messages": build_messages(row, fewshot),
+            "messages": build_messages(row, fewshot, getattr(self, "fewshot_k", None)),
             "temperature": 0, "max_tokens": self.max_tokens,
             # Ограничиваем формат на стороне llama-server, чтобы JSON не обрывался
             # и не требовал восстановления из произвольного текста.
