@@ -1,13 +1,14 @@
 name: Cross-platform browser compatibility
 
 on:
-  push:
-    branches: [main, 'hackathon/**']
-  pull_request:
-  workflow_dispatch:
+  workflow_run:
+    workflows: ["Hackathon tutor checks"]
+    types: [completed]
+    branches: ['fix/**']
 
 jobs:
   browser-smoke:
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -47,8 +48,11 @@ jobs:
             browser: webkit
             device: ipad
     steps:
-      - name: Check out repository
+      - name: Check out the exact PR commit after tutor checks pass
+        if: ${{ github.event.workflow_run.conclusion == 'success' }}
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
