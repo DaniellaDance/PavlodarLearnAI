@@ -95,16 +95,21 @@
         student_answer:answer.value,learning_mode:mode.value})})
       .then(function(r){return r.json().then(function(data){if(!r.ok) throw new Error(data.detail || "API error");return data;});})
       .then(function(data){
-        var correct = data.is_correct;
-        // The server deliberately returns only tutoring guidance; correctness is
-        // evaluated locally against a private answer flag endpoint in a later release.
-        // A non-empty tutor response is not treated as proof of correctness.
+        return fetch("/api/check", {method:"POST",headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({task_id:Number(picker.value),subject:subject.value,
+            language:language.value,student_answer:answer.value})})
+          .then(function(r){if(!r.ok) throw new Error("Не удалось проверить результат");return r.json();})
+          .then(function(check){return {guidance:data,correct:check.is_correct};});
+      })
+      .then(function(payload){
+        var data = payload.guidance, correct = payload.correct === true;
         result.textContent = [data.diagnosis].concat(data.hint_steps || [], [data.check_question]).filter(Boolean).join("\n\n");
-        if (mode.value === "blitz") {
+        if (correct) result.textContent = (language.value === "kk" ? "Дұрыс!\n\n" : "Верно!\n\n") + result.textContent;
+        if (mode.value === "blitz" || correct) {
           stats.attempted++;
-          if (correct === true) stats.correct++; else stats.errors++;
-          completed[picker.value] = correct === true ? "correct" : "review";
-          save(); render();
+          if (correct) stats.correct++; else stats.errors++;
+          completed[picker.value] = correct ? "correct" : "review";
+          save(); render(); stopTimer();
         }
       })
       .catch(function(e){result.textContent=e.message || "Не удалось связаться с ARMAN.";})
