@@ -41,6 +41,31 @@ class HackathonTutorTests(unittest.TestCase):
     def test_malformed_model_output_is_rejected(self):
         self.assertIsNone(parse_answer("not json"))
 
+    def test_tutor_returns_kazakh_fallback_when_model_json_is_malformed(self):
+        tutor = Tutor(backend="rule", fewshot_k=0)
+
+        class BrokenBackend:
+            def generate(self, row, fewshot):
+                return "not json"
+
+        tutor.backend = BrokenBackend()
+        row = {
+            "id": "chemistry-kk",
+            "subject": "chemistry",
+            "language": "kk",
+            "task": "HCl ерітіндісін сұйылту.",
+            "correct_answer": "3,3",
+            "student_answer": "1,3",
+        }
+        answer, raw = tutor.answer(row)
+        self.assertEqual(raw, "not json")
+        self.assertIsNotNone(answer)
+        self.assertTrue(answer.diagnosis)
+        self.assertEqual(len(answer.hint_steps), 2)
+        self.assertTrue(answer.check_question)
+        self.assertIn("жауабыңда", answer.diagnosis.lower())
+        self.assertFalse(leaks_answer(answer.text(), row["correct_answer"], row["task"]))
+
 
 if __name__ == "__main__":
     unittest.main()
