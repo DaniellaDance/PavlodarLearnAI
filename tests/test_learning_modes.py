@@ -2,7 +2,7 @@
 import unittest
 from pathlib import Path
 from app.server import load_training_rows
-from app.tutor import TutorAnswer, build_messages, remove_leaks
+from app.tutor import TutorAnswer, build_messages, remove_leaks, guard_response_language, safe_fallback
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -24,6 +24,18 @@ class LearningModeTests(unittest.TestCase):
         answer = remove_leaks(TutorAnswer("Проверь шаг.",["Перечитай условие.","Проверь вычисление."],
             "Как проверить результат?"), row)
         self.assertNotIn("4", answer.text())
+
+    def test_russian_response_with_kazakh_letters_uses_safe_fallback(self):
+        row = {"language":"ru","subject":"informatics","task":"Переведите число 11₁₆ в десятичную систему.",
+               "correct_answer":"17","student_answer":"16"}
+        mixed = TutorAnswer(
+            "При умножении на последовательные степеніі ты берешь все стени.",
+            ["Стени слева — нули, справа — единицы", "Проверь разрядность"],
+            "Чему равно 11₁₆ в десятичной системе?"
+        )
+        guarded = guard_response_language(mixed, row)
+        self.assertEqual(guarded.to_dict(), safe_fallback(row).to_dict())
+        self.assertNotIn("і", guarded.text().lower())
 
     def test_full_100_item_two_mode_contract_matrix(self):
         rows = [r for r in load_training_rows() if r.get("task") and r.get("correct_answer")]
