@@ -3,6 +3,7 @@ import unittest
 from pathlib import Path
 from app.server import load_training_rows
 from app.tutor import TutorAnswer, build_messages, remove_leaks, guard_response_language, safe_fallback
+from bench.evaluate_modes import language_ok
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -47,6 +48,13 @@ class LearningModeTests(unittest.TestCase):
         guarded = guard_response_language(mixed, row)
         self.assertEqual(guarded.to_dict(), safe_fallback(row).to_dict())
         self.assertIn("Жауабыңда қате бар", guarded.diagnosis)
+
+    def test_benchmark_language_gate_rejects_wrong_script(self):
+        self.assertTrue(language_ok("Жауабың дұрыс. Есептің шартын қайта оқы.", "kk"))
+        self.assertTrue(language_ok("Ответ неверный. Проверь условие задачи.", "ru"))
+        self.assertFalse(language_ok("Ответ неверный. Проверь условие задачи.", "kk"))
+        self.assertFalse(language_ok("Жауабың дұрыс. Есептің шартын қайта оқы.", "ru"))
+        self.assertFalse(language_ok("The answer is wrong. Check the equation.", "ru"))
 
     def test_full_100_item_two_mode_contract_matrix(self):
         rows = [r for r in load_training_rows() if r.get("task") and r.get("correct_answer")]
