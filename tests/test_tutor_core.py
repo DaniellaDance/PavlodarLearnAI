@@ -1,7 +1,7 @@
 import json
 import unittest
 
-from app.tutor import TutorAnswer, guard_hcl_diprotic_mixup, parse_answer, reference_json
+from app.tutor import TutorAnswer, build_messages, guard_hcl_diprotic_mixup, parse_answer, reference_json
 
 
 class TutorContractTests(unittest.TestCase):
@@ -62,6 +62,29 @@ class TutorContractTests(unittest.TestCase):
                            ["Найди концентрацию.", "Примени формулу pH."],
                            "Как меняется pH?")
         self.assertIs(guard_hcl_diprotic_mixup(good, row), good)
+
+    def test_fewshot_retrieval_never_mixes_subject_or_language(self):
+        row = {"subject": "chemistry", "language": "ru", "task": "HCl", "correct_answer": "1", "student_answer": "2"}
+        def example(subject, language, topic):
+            return {
+                "subject": subject, "language": language, "topic": topic,
+                "error_type": "same", "task": topic, "correct_answer": "1",
+                "student_answer": "2", "ref_diagnosis": "Диагноз",
+                "ref_hints": "Шаг 1 | Шаг 2", "ref_check": "Вопрос?"
+            }
+        messages = build_messages(row, [
+            example("physics", "ru", "физика"),
+            example("chemistry", "kk", "химия"),
+            example("chemistry", "ru", "другая химическая тема"),
+            example("chemistry", "ru", "та же тема"),
+        ])
+        example_messages = messages[1:-1]
+        self.assertEqual(len(example_messages), 2)
+        joined = " ".join(message["content"] for message in example_messages)
+        self.assertIn("та же тема", joined)
+        self.assertIn("другая химическая тема", joined)
+        self.assertNotIn("физика", joined)
+        self.assertNotIn("химия", joined)
 
     def test_reference_training_target_is_capped_at_four_steps(self):
         row = {
