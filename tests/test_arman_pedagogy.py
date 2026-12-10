@@ -7,6 +7,7 @@ import unittest
 from pathlib import Path
 
 from app.tutor import SYSTEM_PROMPT, parse_answer
+from app.server import load_training_rows
 
 ROOT = Path(__file__).resolve().parents[1]
 STANDARD_PATH = ROOT / "docs" / "ARMAN_PEDAGOGY_STANDARD.md"
@@ -311,6 +312,27 @@ class ArmanPedagogyCoverageMatrixTests(unittest.TestCase):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase.lower(), SYSTEM_PROMPT.lower())
 
+    def test_ai_cybersecurity_practice_is_available_in_app_catalog(self):
+        rows = load_training_rows()
+        practice = [row for row in rows if int(row["id"]) >= 3001]
+        self.assertEqual(len(practice), 14)
+        self.assertTrue(all(row["subject"] == "informatics" for row in practice))
+        self.assertEqual({row["language"] for row in practice}, {"ru", "kk"})
+        self.assertEqual(sum(row["language"] == "ru" for row in practice), 7)
+        self.assertEqual(sum(row["language"] == "kk" for row in practice), 7)
+        for row in practice:
+            with self.subTest(task_id=row["id"]):
+                self.assertTrue(row["task"].strip())
+                self.assertTrue(row["correct_answer"].strip())
+                self.assertTrue(row["ref_diagnosis"].strip())
+                self.assertTrue(row["ref_check"].strip())
+
+    def test_supplementary_practice_is_separate_from_gguf_training_csv(self):
+        training_path = ROOT / "data" / "train.csv"
+        practice_path = ROOT / "data" / "ai_cybersecurity_tasks.csv"
+        self.assertTrue(practice_path.is_file())
+        training_text = training_path.read_text(encoding="utf-8-sig")
+        self.assertNotIn('"3001"', training_text)
 
 if __name__ == "__main__":
     unittest.main()
