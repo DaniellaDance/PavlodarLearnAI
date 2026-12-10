@@ -11,6 +11,8 @@ COPY app/ app/
 COPY web/ web/
 COPY prompts/ prompts/
 COPY data/train.csv data/train.csv
+COPY data/check.csv data/check.csv
+COPY bench/ bench/
 
 # Забираем закреплённый артефакт Release на этапе BUILD.
 # После сборки контейнер полностью автономен и запускается с --network none.
@@ -27,7 +29,8 @@ ENV TUTOR_BACKEND=llamacpp \
     MODEL_PATH=/srv/tutor/models/model.gguf \
     LLAMA_URL=http://127.0.0.1:8081 \
     LLAMA_THREADS=4 \
-    FEWSHOT_K=0
+    FEWSHOT_K=0 \
+    BENCH_MODEL_PATH=/srv/tutor/models/model.gguf
 
 EXPOSE 8000
 ENTRYPOINT ["/entrypoint.sh"]
