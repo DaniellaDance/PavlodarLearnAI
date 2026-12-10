@@ -10,7 +10,7 @@ on:
 jobs:
   tutor-checks:
     runs-on: ubuntu-22.04
-    timeout-minutes: 20
+    timeout-minutes: 60
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -190,3 +190,55 @@ jobs:
               assert response.status == 200
           print("Offline runtime passed: API and local llama-server work with --network none.")
           PY
+
+      - name: Full 100-row GGUF benchmark in isolated offline Docker network
+        run: |
+          set -euo pipefail
+          network="pavlodar-eval-${GITHUB_RUN_ID}"
+          docker network create --internal "$network"
+          model_id=""
+          bench_id=""
+          cleanup() {
+            [ -z "$bench_id" ] || docker rm -f "$bench_id" >/dev/null 2>&1 || true
+            [ -z "$model_id" ] || docker rm -f "$model_id" >/dev/null 2>&1 || true
+            docker network rm "$network" >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+
+          model_id=$(docker run -d --network "$network" --network-alias tutor \
+            --cpus=4 --memory=8g --memory-swap=8g pavlodar-learn-ai:ci)
+          ready=0
+          for attempt in $(seq 1 90); do
+            if docker exec "$model_id" python3 -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)" >/dev/null 2>&1; then
+              ready=1
+              break
+            fi
+            sleep 2
+          done
+          if [ "$ready" -ne 1 ]; then
+            docker logs "$model_id"
+            echo "GGUF service did not become healthy in the isolated network"
+            exit 1
+          fi
+
+          bench_id=$(docker run -d --network "$network" --cpus=1 --memory=1g \
+            --entrypoint python3 pavlodar-learn-ai:ci -m bench.run_bench \
+            --url http://tutor:8000 --csv data/check.csv --strict)
+          status=$(docker wait "$bench_id")
+          docker logs "$bench_id"
+          docker cp "$bench_id:/srv/tutor/BENCH_REPORT.md" ./BENCH_REPORT.md
+          docker cp "$bench_id:/srv/tutor/bench_results.json" ./bench_results.json
+          if [ "$status" != "0" ]; then
+            echo "Full 100-row GGUF benchmark failed; report and raw results were retained."
+            exit "$status"
+          fi
+
+      - name: Upload full benchmark report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pavlodar-learn-ai-full-benchmark
+          path: |
+            BENCH_REPORT.md
+            bench_results.json
+          if-no-files-found: warn
