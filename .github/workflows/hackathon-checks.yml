@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - "hackathon/**"
+      - "experiment/**"
   pull_request:
   workflow_dispatch:
 
