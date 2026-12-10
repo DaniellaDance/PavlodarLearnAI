@@ -58,7 +58,7 @@ class HackathonTutorTests(unittest.TestCase):
         from app.tutor import build_messages
 
         generic = {"subject": "chemistry", "language": "kk", "topic": "pH", "error_type": "ph_diprotic", "task": "H₂SO₄", "correct_answer": "1", "student_answer": "0", "ref_diagnosis": "wrong acid", "ref_hints": "h1 | h2", "ref_check": "q"}
-        matched = {"subject": "chemistry", "language": "ru", "topic": "pH", "error_type": "ph_dilution", "task": "HCl dilution", "correct_answer": "1", "student_answer": "0", "ref_diagnosis": "dilution", "ref_hints": "h1 | h2", "ref_check": "q"}
+        matched = {"subject": "chemistry", "language": "kk", "topic": "pH", "error_type": "ph_dilution", "task": "HCl dilution", "correct_answer": "1", "student_answer": "0", "ref_diagnosis": "dilution", "ref_hints": "h1 | h2", "ref_check": "q"}
         row = {"subject": "chemistry", "language": "kk", "topic": "pH", "error_type": "ph_dilution", "task": "HCl", "correct_answer": "2", "student_answer": "0"}
         messages = build_messages(row, [generic, matched])
         self.assertIn("Задача: HCl dilution", messages[1]["content"])
