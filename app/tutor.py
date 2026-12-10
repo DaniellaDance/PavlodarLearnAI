@@ -113,13 +113,32 @@ def parse_answer(raw: str) -> TutorAnswer | None:
 
 
 def remove_leaks(ans: TutorAnswer, row: dict) -> TutorAnswer:
-    """Страховка: выкидываем подсказки, где модель всё-таки назвала ответ."""
+    """Filter leaks across the complete response, not only one field at a time.
+
+    A correct-answer component can be repeated across diagnosis, hints and the
+    check question. Checking each field independently misses that case.
+    """
     if is_same_answer(row["student_answer"], row["correct_answer"]):
         return ans
+
     correct, task = row["correct_answer"], row["task"]
-    hints = [h for h in ans.hint_steps if not leaks_answer(h, correct, task)]
-    diagnosis = ans.diagnosis if not leaks_answer(ans.diagnosis, correct, task) else ""
-    check = ans.check_question if not leaks_answer(ans.check_question, correct, task) else ""
+    kept: list[str] = []
+
+    def can_append(part: str) -> bool:
+        candidate = " ".join([*kept, part]).strip()
+        return bool(part.strip()) and not leaks_answer(candidate, correct, task)
+
+    diagnosis = ans.diagnosis if can_append(ans.diagnosis) else ""
+    if diagnosis:
+        kept.append(diagnosis)
+
+    hints: list[str] = []
+    for hint in ans.hint_steps:
+        if can_append(hint):
+            hints.append(hint)
+            kept.append(hint)
+
+    check = ans.check_question if can_append(ans.check_question) else ""
     return TutorAnswer(diagnosis, hints, check)
 
 

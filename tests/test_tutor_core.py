@@ -54,5 +54,54 @@ class TutorContractTests(unittest.TestCase):
         self.assertIn("|zⁿ| = |z|ⁿ", target["hint_steps"][0])
 
 
+
+class AggregateLeakGuardTests(unittest.TestCase):
+    def test_does_not_drop_valid_hint_for_repeated_given_constant(self):
+        from app.leak import leaks_answer
+        from app.tutor import TutorAnswer, remove_leaks
+
+        row = {
+            "student_answer": "(17; +∞)",
+            "correct_answer": "(1; 17)",
+            "task": "Решите неравенство: log₀,₅(x − 1) > −4. Ответ запишите интервалом.",
+        }
+        answer = TutorAnswer(
+            diagnosis="Основание логарифма меньше 1, поэтому при переходе к аргументам знак неравенства меняется.",
+            hint_steps=[
+                "При основании 0 < a < 1 логарифм убывает",
+                "Запиши −4 как логарифм по основанию 0,5",
+                "Перейди к аргументам, поменяв знак, и не забудь ОДЗ: аргумент больше нуля",
+            ],
+            check_question="Что больше: log₀,₅ 2 или log₀,₅ 4?",
+        )
+
+        filtered = remove_leaks(answer, row)
+
+        self.assertEqual(len(filtered.hint_steps), 2)
+        self.assertNotIn("0 < a < 1", " ".join(filtered.hint_steps))
+        self.assertFalse(leaks_answer(filtered.text(), row["correct_answer"], row["task"]))
+
+    def test_removes_answer_component_revealed_across_fields(self):
+        from app.leak import leaks_answer
+        from app.tutor import TutorAnswer, remove_leaks
+
+        row = {
+            "student_answer": "wrong",
+            "correct_answer": "(1; 17)",
+            "task": "Решите неравенство x > 0.",
+        }
+        answer = TutorAnswer(
+            diagnosis="Нижняя граница равна 1.",
+            hint_steps=["Проверь область определения.", "Верхняя граница равна 17."],
+            check_question="Как проверить найденный интервал?",
+        )
+
+        filtered = remove_leaks(answer, row)
+
+        self.assertEqual(filtered.diagnosis, "")
+        self.assertNotIn("17", " ".join(filtered.hint_steps))
+        self.assertFalse(leaks_answer(filtered.text(), row["correct_answer"], row["task"]))
+
+
 if __name__ == "__main__":
     unittest.main()

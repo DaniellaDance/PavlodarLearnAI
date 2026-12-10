@@ -51,12 +51,38 @@ def _mark(ok: bool) -> str:
 def model_info(url: str | None) -> list[str]:
     backend = "сервис " + url if url else os.getenv("TUTOR_BACKEND", "rule")
     lines = [f"| Режим | {backend} |"]
+
+    if not url and backend == "hf":
+        model_id = os.getenv("MODEL_ID", "Qwen/Qwen3.5-0.8B")
+        lines.append(f"| Загруженная HF-модель | `{model_id}` |")
+        model_dir = Path(model_id)
+        if model_dir.is_dir():
+            weights = sorted(model_dir.glob("*.safetensors"))
+            if weights:
+                total_mb = sum(path.stat().st_size for path in weights) / 2**20
+                lines.append(f"| HF-файлы весов | {len(weights)} файлов, {total_mb:.0f} МБ |")
+            else:
+                lines.append("| HF-файлы весов | файлы safetensors в каталоге не найдены |")
+            lines.append(
+                "| HF-конфигурация | config.json присутствует |"
+                if (model_dir / "config.json").is_file()
+                else "| HF-конфигурация | config.json не найден |"
+            )
+        else:
+            lines.append("| HF-каталог | не локальный каталог; указан идентификатор/путь HF |")
+
     if MODEL.exists():
         size_mb = MODEL.stat().st_size / 2**20
-        lines.append(f"| Файл модели | `models/model.gguf`, {size_mb:.0f} МБ |")
-        lines.append(f"| SHA-256 модели | `{_sha256(MODEL)}` |")
+        lines.append(f"| GGUF для Docker | `models/model.gguf`, {size_mb:.0f} МБ |")
+        lines.append(f"| SHA-256 GGUF | `{_sha256(MODEL)}` |")
+    elif url:
+        lines.append("| GGUF в рабочем каталоге | отсутствует; модель удалённого сервиса этим отчётом не идентифицируется |")
+    elif backend == "hf":
+        lines.append("| GGUF для Docker | отсутствует; это не означает, что HF-бенч использовал базовую модель |")
+    elif backend == "llamacpp":
+        lines.append("| GGUF для Docker | нет `models/model.gguf`; контейнер использует базовую модель из образа |")
     else:
-        lines.append("| Файл модели | нет `models/model.gguf` (в контейнере запустится базовая модель) |")
+        lines.append("| GGUF для Docker | отсутствует; выбранный режим не подтверждает использование GGUF |")
     return lines
 
 
