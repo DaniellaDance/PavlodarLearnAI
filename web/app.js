@@ -38,6 +38,37 @@
     result.className = "result error";
   }
 
+  // Native Fetch where available; XMLHttpRequest fallback for older browsers.
+  function requestJSON(url, options) {
+    options = options || {};
+    if (typeof window.fetch === "function") {
+      return window.fetch(url, options).then(function (response) {
+        return response.json().then(function (data) {
+          return { ok: response.ok, data: data };
+        });
+      });
+    }
+    return new Promise(function (resolve, reject) {
+      var xhr = new XMLHttpRequest();
+      xhr.open(options.method || "GET", url, true);
+      if (options.headers) {
+        Object.keys(options.headers).forEach(function (key) {
+          xhr.setRequestHeader(key, options.headers[key]);
+        });
+      }
+      xhr.onload = function () {
+        var data;
+        try { data = JSON.parse(xhr.responseText || "{}"); }
+        catch (error) { reject(new Error("Invalid server response")); return; }
+        resolve({ ok: xhr.status >= 200 && xhr.status < 300, data: data });
+      };
+      xhr.onerror = function () { reject(new Error("Network request failed")); };
+      xhr.ontimeout = function () { reject(new Error("Request timed out")); };
+      xhr.timeout = 30000;
+      xhr.send(options.body || null);
+    });
+  }
+
   function setLanguageText() {
     var c = copy[language.value];
     document.getElementById("subtitle").textContent = c.subtitle;
@@ -63,11 +94,11 @@
     first.textContent = c.loading;
     taskPicker.appendChild(first);
     result.textContent = "";
-    window.fetch("/api/tasks?subject=" + encodeURIComponent(subject.value) +
+    requestJSON("/api/tasks?subject=" + encodeURIComponent(subject.value) +
       "&language=" + encodeURIComponent(language.value))
       .then(function (response) {
         if (!response.ok) { throw new Error("tasks"); }
-        return response.json();
+        return response.data;
       })
       .then(function (items) {
         taskPicker.innerHTML = "";
@@ -116,7 +147,7 @@
     }
     result.textContent = copy[language.value].checking;
     result.className = "result";
-    window.fetch("/api/tutor", {
+    requestJSON("/api/tutor", {
       method:"POST",
       headers:{"Content-Type":"application/json"},
       body:JSON.stringify({
@@ -126,10 +157,8 @@
         student_answer:answer.value
       })
     }).then(function (response) {
-      return response.json().then(function (data) {
-        if (!response.ok) { throw new Error(data.detail || "Request failed"); }
-        return data;
-      });
+      if (!response.ok) { throw new Error(response.data.detail || "Request failed"); }
+      return response.data;
     }).then(showResponse).catch(function (error) {
       showError(error.message || (language.value === "kk" ?
         "Жергілікті репетиторға қосылу мүмкін болмады." :
