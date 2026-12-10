@@ -158,6 +158,8 @@ jobs:
           assert set(official) == {"diagnosis", "hint_steps", "check_question"}
           print("Docker runtime smoke test passed for model-backed UI and official API.")
           PY
+          python -m bench.evaluate_language_sample --url http://127.0.0.1:8000 --csv data/check.csv \
+            --json-out language_preflight.json --review-csv language_preflight_review.csv
           python -m bench.evaluate_arman --url http://127.0.0.1:8000 --csv data/check.csv --strict \
             --json-out arman_gguf_evaluation.json --review-csv arman_human_review.csv
 
@@ -247,6 +249,8 @@ jobs:
             mode_benchmark.json
             mode_benchmark.csv
             mode_human_review.csv
+            language_preflight.json
+            language_preflight_review.csv
             arman_gguf_evaluation.json
             arman_human_review.csv
           if-no-files-found: warn
