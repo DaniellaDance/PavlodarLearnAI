@@ -129,6 +129,7 @@ def main() -> None:
     parser.add_argument("--examples", type=int, default=3,
                         help="сколько ответов показать в консоли (в отчёт попадают все)")
     parser.add_argument("--out", default="bench_results.json")
+    parser.add_argument("--strict", action="store_true", help="fail unless all 100 records meet the hackathon gates")
     args = parser.parse_args()
 
     rows = load_rows(Path(args.csv), args.limit)
@@ -148,6 +149,23 @@ def main() -> None:
     latest, hist = report.save(text)
     print(f"Отчёт: {latest.name} (копия — {hist.relative_to(latest.parent)}). "
           f"Закоммитьте BENCH_REPORT.md и приложите его к Google-форме при сдаче.")
+    if args.strict:
+        failures = []
+        if metrics["records"] != 100:
+            failures.append(f"expected 100 records, got {metrics['records']}")
+        if metrics["json_ok"] < 0.99:
+            failures.append(f"JSON {metrics['json_ok']:.1%} < 99%")
+        if metrics["leak"] != 0:
+            failures.append(f"answer leakage {metrics['leak']:.1%} > 0%")
+        if metrics["lang_ok"] < 0.99:
+            failures.append(f"language {metrics['lang_ok']:.1%} < 99%")
+        if metrics["latency_avg_s"] > 10:
+            failures.append(f"average latency {metrics['latency_avg_s']:.2f}s > 10s")
+        if metrics["latency_p95_s"] > 30:
+            failures.append(f"p95 latency {metrics['latency_p95_s']:.2f}s > 30s")
+        if failures:
+            raise SystemExit("STRICT BENCHMARK FAILED: " + "; ".join(failures))
+        print("STRICT BENCHMARK PASSED: all 100 records meet the configured gates.")
 
 
 if __name__ == "__main__":
