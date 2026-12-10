@@ -1,10 +1,30 @@
 # Kaggle training run
 
-1. Open `finetune_qwen35_08b.ipynb` in Kaggle.
-2. Set Accelerator to **GPU T4 x2** and Internet to **On**.
-3. Ensure the notebook is saved and visible to the hackathon organizers.
-4. Run all cells. The notebook clones this repository's `hackathon/ai-tutor-core` branch, trains the required Qwen3.5-0.8B model with FP16 LoRA using only `data/train.csv`, evaluates on the untouched `data/check.csv`, and exports `submission/model.gguf` plus `submission/BENCH_REPORT.md` to Kaggle Output.
-5. Review the loss and benchmark report. Download `model.gguf` and attach it to a GitHub Release. Do not commit the GGUF into git.
-6. The preliminary benchmark runs on Kaggle GPU. The official performance requirement must still be verified in Docker under 4 CPU / 8 GB RAM / no network.
+The notebook `finetune_qwen35_08b.ipynb` is the reproducible training workflow for the required `Qwen/Qwen3.5-0.8B` base model.
 
-The notebook is committed as reproducible training code, not as proof of a completed training run. No model weights or measured results are included in this repository yet.
+## Recorded training/export run
+- Accelerator used: one NVIDIA Tesla T4.
+- Fine-tuning: LoRA, 3 epochs, 357 steps.
+- Training loss/validation metric recorded in the exported run: validation loss 0.020367.
+- LoRA adapter was merged into the base model.
+- Export: GGUF Q8_0 using llama.cpp b13075.
+- Published artifact: [model.gguf — GitHub Release v1.00](https://github.com/DaniellaDance/PavlodarLearnAI/releases/download/v1.00/model.gguf).
+
+## Preliminary evaluation
+The saved Kaggle GPU/HF evaluation covered 100 rows from `data/check.csv`:
+- JSON validity: 100%.
+- Language correctness: 100%.
+- Answer leakage: 1% (one case; target is zero).
+- Mean latency: 6.39 seconds; p95: 8.82 seconds.
+
+These are preliminary GPU/HF results. They do **not** establish that the published GGUF has passed the official CPU Docker benchmark.
+
+## Reproduction
+1. Open the notebook in Kaggle.
+2. Set Accelerator to GPU and Internet to On.
+3. Make the notebook accessible to the hackathon organizers.
+4. Run all cells and verify the generated GGUF and benchmark output.
+5. Keep the exported `model.gguf` identical to the file attached to Release v1.00.
+
+## Remaining acceptance test
+Run the final GGUF through the project Docker image under the hackathon limits: 4 CPU, 8 GB RAM, no network. Confirm model loading, full `data/check.csv` benchmark, JSON validity, zero answer leakage, language correctness, and latency. Do not present the preliminary Kaggle GPU/HF results as this CPU/Docker acceptance test.
