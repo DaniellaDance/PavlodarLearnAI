@@ -161,8 +161,8 @@ def main() -> None:
             failures.append(f"language {metrics['lang_ok']:.1%} < 99%")
         if metrics["latency_avg_s"] > 10:
             failures.append(f"average latency {metrics['latency_avg_s']:.2f}s > 10s")
-        if metrics["latency_p95_s"] > 30:
-            failures.append(f"p95 latency {metrics['latency_p95_s']:.2f}s > 30s")
+        if metrics["latency_p95_s"] > 10:
+            failures.append(f"p95 latency {metrics['latency_p95_s']:.2f}s > 10s")
         if failures:
             raise SystemExit("STRICT BENCHMARK FAILED: " + "; ".join(failures))
         print("STRICT BENCHMARK PASSED: all 100 records meet the configured gates.")
