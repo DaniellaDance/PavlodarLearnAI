@@ -1,30 +1,9 @@
-"""Temporary diagnostic entrypoint: reports why app.server fails to import."""
+"""Vercel/ASGI entrypoint for Pavlodar Learn AI.
 
-import os
-import traceback
+Vercel detects the FastAPI instance named ``app`` in this file.
+For a local run without dependencies use ``python local_server.py``.
+"""
 
-from fastapi import FastAPI
+from app.server import app
 
-try:
-    from app.server import app  # noqa: F401
-    _error = ""
-except Exception:
-    _error = traceback.format_exc()
-    app = FastAPI()
-
-    @app.get("/health")
-    def health():
-        return {
-            "status": "import_failed",
-            "error": _error,
-            "cwd": os.getcwd(),
-            "root_files": sorted(os.listdir("."))[:60],
-            "prompts": os.path.isdir("prompts"),
-            "data": os.path.isdir("data"),
-            "web": os.path.isdir("web"),
-            "app_pkg": sorted(os.listdir("app")) if os.path.isdir("app") else None,
-        }
-
-    @app.get("/{full_path:path}")
-    def any_path(full_path: str = ""):
-        return {"status": "import_failed", "error": _error}
+__all__ = ["app"]
