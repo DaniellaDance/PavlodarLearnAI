@@ -6,5 +6,10 @@
         { "key": "X-Robots-Tag", "value": "noindex, nofollow, noarchive" }
       ]
     }
-  ]
+  ],
+  "functions": {
+    "app.py": {
+      "includeFiles": ["app/**", "data/**", "web/**", "prompts/**"]
+    }
+  }
 }
