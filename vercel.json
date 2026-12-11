@@ -9,7 +9,7 @@
   ],
   "functions": {
     "app.py": {
-      "includeFiles": ["app/**", "data/**", "web/**", "prompts/**"]
+      "includeFiles": "**/*"
     }
   }
 }
