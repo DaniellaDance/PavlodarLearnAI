@@ -1,2 +1,14 @@
+[project]
+name = "pavlodar-learn-ai"
+version = "0.1.0"
+description = "Pavlodar Learn AI offline tutor"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.110",
+    "pydantic>=2.6",
+    "uvicorn>=0.29",
+    "requests>=2.31",
+]
+
 [tool.vercel]
 entrypoint = "app.server:app"
